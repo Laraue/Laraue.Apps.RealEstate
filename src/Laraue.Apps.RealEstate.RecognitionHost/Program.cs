@@ -22,7 +22,16 @@ services.AddDbContext<AdvertisementsDbContext>(s =>
         .UseSnakeCaseNamingConvention());
 
 // Configure recognition
-services.Configure<RecognitionOptions>(builder.Configuration.GetRequiredSection("Recognition"));
+// a missing delay would be zero and the photos would be downloaded without pauses
+services.AddOptions<RecognitionOptions>()
+    .Bind(builder.Configuration.GetRequiredSection("Recognition"))
+    .Validate(
+        o => !string.IsNullOrEmpty(o.ModelPath)
+            && !string.IsNullOrEmpty(o.UserAgent)
+            && o.Threads > 0
+            && o.RequestDelay > TimeSpan.Zero,
+        "Every setting of Recognition is required")
+    .ValidateOnStart();
 services.AddSingleton<IPhotoRecognizer, PhotoRecognizer>();
 services.AddHttpClient<RecognizeFlatsJob>((serviceProvider, client) =>
 {

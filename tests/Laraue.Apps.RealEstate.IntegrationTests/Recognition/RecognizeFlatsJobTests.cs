@@ -45,7 +45,13 @@ public class RecognizeFlatsJobTests : TestWithDatabase
             DbContext,
             new Recognizer(),
             new HttpClient(new Photos()),
-            Options.Create(new RecognitionOptions { ModelPath = "", RequestDelay = TimeSpan.Zero }),
+            Options.Create(new RecognitionOptions
+            {
+                ModelPath = "",
+                Threads = 1,
+                RequestDelay = TimeSpan.Zero,
+                UserAgent = "tests",
+            }),
             new DateTimeProvider(),
             NullLogger<RecognizeFlatsJob>.Instance);
 

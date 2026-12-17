@@ -1,21 +1,58 @@
 # Laraue.Apps.RealEstate
 
-Application allows collecting real estate advertisements and ranking them with AI. Advertisements then can be requested 
-via API.
+Collects flats for sale in Tbilisi from [ss.ge](https://home.ss.ge), grades their renovation from the photos with a local
+model and serves them through an API. The web frontend is
+[laraue-apartments](https://github.com/Laraue/laraue-apartments).
 
-### System requirements
-1. PostgreSQL database with version 15+. Settings are use default 'postgres:postgres' login/pass as default.
-2. Local or remotely available [ollama](https://ollama.com) instance. The system is configured with default Ollama local address,
-so after ollama installing application should work without any setup. But the first run will load the model and make takes
-a time. The default model "qwen2.5vl:7b" uses near 8GB memory, and preferably it should be GPU memory. 
-The model could be changed in settings.
+## How it works
 
-### Crawlers setup
-As default, crawlers for Moscow, Saint Petersburg and Volgograd are enabled. It can be changed to the preferable cities.
+1. `CrawlingHost` reads new and changed listings.
+2. `RecognitionHost` grades the photos of each flat from 1 (rough finish) to 6 (design project) and makes the flat
+   visible. Flats the seller lists as unfinished stay without a grade.
+3. `ApiHost` returns flats with search, district, metro, room, price and grade filters, and compares each price with
+   similar flats.
 
-## Host information
-**Laraue.Apps.RealEstate.ApiHost**: Provide API to the ready advertisements.  
-**Laraue.Apps.RealEstate.CrawlingHost**: Collect advertisements and put them into DB.  
-**Laraue.Apps.RealEstate.RecognitionHost**: Grades the photos of each new flat with a local ONNX model and saves the flat grade.  
-**Laraue.Apps.RealEstate.TelegramHost**: Host to set up telegram notifications about new advertisements.  
-**Laraue.Apps.RealEstate.WorkerHost**: The host marking advertisements as ready for API and also remove these flugs.  
+## Hosts
+
+All project names start with `Laraue.Apps.RealEstate.`.
+
+| Host | Purpose |
+|---|---|
+| `ApiHost` | REST API |
+| `CrawlingHost` | Crawler |
+| `RecognitionHost` | Photo grading |
+| `WorkerHost` | Removes unavailable listings and ones without photos, sends advertisements to Telegram if set up |
+| `TelegramHost` | Telegram bot |
+
+## Local run
+
+Requirements:
+
+- .NET 10 SDK.
+- PostgreSQL 15 or newer. Hosts use `localhost:5432`, database `real_estate`, user and password `postgres`; override with
+  `ConnectionStrings__Postgre`. Migrations apply on start.
+- The model file for `RecognitionHost`, `renovation.onnx` (88 MB, ONNX). It isn't in the repository. Set its location
+  with `Recognition__ModelPath`. It runs on CPU.
+
+```bash
+dotnet run --project src/Laraue.Apps.RealEstate.CrawlingHost
+```
+
+```bash
+Recognition__ModelPath=/path/to/renovation.onnx dotnet run --project src/Laraue.Apps.RealEstate.RecognitionHost
+```
+
+```bash
+dotnet run --project src/Laraue.Apps.RealEstate.ApiHost
+```
+
+The Telegram hosts also need `Telegram__Token`, and `WorkerHost` a `Telegram__ChatId` to send advertisements.
+
+## Tests
+
+```bash
+dotnet test
+```
+
+Integration tests need PostgreSQL and delete the data of the database they use: `test_real_estate` by default, or the
+connection string in `REAL_ESTATE_TEST_DB`.

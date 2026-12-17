@@ -12,7 +12,20 @@ public static class ServiceCollectionExtensions
 
     public static void AddSsGeCrawler(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<SsGeCrawlerOptions>(configuration.GetRequiredSection(SsGeSection));
+        // a missing delay would be zero and the site would get requests without pauses
+        services.AddOptions<SsGeCrawlerOptions>()
+            .Bind(configuration.GetRequiredSection(SsGeSection))
+            .Validate(
+                o => !string.IsNullOrEmpty(o.ListUrl)
+                    && !string.IsNullOrEmpty(o.UserAgent)
+                    && o.CityId > 0
+                    && o.RequestDelay > TimeSpan.Zero
+                    && o.TimeBetweenSessions > TimeSpan.Zero
+                    && o.PauseWhenBlocked > TimeSpan.Zero
+                    && o.MaxPagesPerSession > 0
+                    && o.StopAfterUnchangedPages > 0,
+                $"Every setting of {SsGeSection} is required")
+            .ValidateOnStart();
 
         // one client for the whole host, it keeps the pause between requests
         services.AddSingleton<ISsGeClient>(sp => new SsGeClient(

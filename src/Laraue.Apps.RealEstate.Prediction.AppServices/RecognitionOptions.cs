@@ -10,12 +10,12 @@ public sealed class RecognitionOptions
     /// <summary>
     /// CPU threads used by the model.
     /// </summary>
-    public int Threads { get; init; } = 2;
+    public required int Threads { get; init; }
 
     /// <summary>
     /// The least time between two photo downloads.
     /// </summary>
-    public TimeSpan RequestDelay { get; init; } = TimeSpan.FromMilliseconds(500);
+    public required TimeSpan RequestDelay { get; init; }
 
-    public string UserAgent { get; init; } = "flat-crawler/1.0";
+    public required string UserAgent { get; init; }
 }

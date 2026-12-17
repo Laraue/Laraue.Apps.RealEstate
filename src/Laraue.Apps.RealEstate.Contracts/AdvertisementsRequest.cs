@@ -48,4 +48,9 @@ public class Filter
     
     public AdvertisementSource? Source { get; init; }
     public string? SearchString { get; init; }
+
+    /// <summary>
+    /// Districts or subdistricts, a flat in any of them matches.
+    /// </summary>
+    public IList<string>? Areas { get; init; }
 }

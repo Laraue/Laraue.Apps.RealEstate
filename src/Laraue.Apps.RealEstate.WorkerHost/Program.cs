@@ -2,7 +2,6 @@ using Laraue.Apps.RealEstate.AppServices.Services;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Apps.RealEstate.DataAccess.Storage;
-using Laraue.Apps.RealEstate.Prediction.AppServices;
 using Laraue.Apps.RealEstate.Telegram.AppServices;
 using Laraue.Apps.RealEstate.WorkerHost.Jobs;
 using Laraue.Core.DataAccess.Linq2DB.Extensions;
@@ -11,7 +10,6 @@ using Laraue.Core.DateTime.Services.Impl;
 using Laraue.Core.Extensions.Hosting;
 using Laraue.Core.Extensions.Hosting.EfCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 
@@ -29,9 +27,6 @@ services.AddDbContext<AdvertisementsDbContext>(s =>
 
 services.AddScoped<IJobsDbContext>(sp => sp.GetRequiredService<AdvertisementsDbContext>());
 services.AddScoped<IHousesStorage, HousesService>();
-services.AddScoped<UpdateAdvertisementsPredictionJob.IRepository, UpdateAdvertisementsPredictionJob.Repository>();
-services.AddSingleton<IMemoryCache>(new MemoryCache(new MemoryCacheOptions()));
-services.AddSingleton<IAdvertisementComputedFieldsCalculator, AdvertisementComputedFieldsCalculator>();
 
 services.AddLinq2Db();
 
@@ -55,7 +50,6 @@ services.AddScoped<IAdvertisementService, AdvertisementService>();
         
 services.AddScoped<IPublicAdvertisementsPicker, PublicAdvertisementsPicker>();
 
-services.AddBackgroundJob<UpdateAdvertisementsPredictionJob, EmptyJobData>("UpdateAdvertisementsPredictionJob");
 services.AddBackgroundJob<CleanUnavailableLinksJob, EmptyJobData>("CleanUnavailableLinksJob");
 services.AddHttpClient<CleanUnavailableLinksJob>();
 

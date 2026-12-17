@@ -1,6 +1,5 @@
-﻿using Laraue.Apps.RealEstate.AppServices.TransportStops;
+using Laraue.Apps.RealEstate.AppServices.TransportStops;
 using Laraue.Apps.RealEstate.DataAccess;
-using Laraue.Apps.RealEstate.Db;
 using Laraue.Core.DataAccess.Linq2DB.Extensions;
 using LinqToDB;
 using LinqToDB.EntityFrameworkCore;
@@ -18,7 +17,8 @@ public abstract class TestWithDatabase
     protected TestWithDatabase()
     {
         DbContext = new AdvertisementsDbContext(new DbContextOptionsBuilder()
-            .UseNpgsql("User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=test_real_estate;Command Timeout=0")
+            .UseNpgsql(Environment.GetEnvironmentVariable("REAL_ESTATE_TEST_DB")
+                ?? "User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=test_real_estate;Command Timeout=0")
             .UseSnakeCaseNamingConvention()
             .Options);
         
@@ -33,6 +33,9 @@ public abstract class TestWithDatabase
         DbContext.Advertisements.Delete();
         DbContext.CrawlingSessions.Delete();
         DbContext.Images.Delete();
+        DbContext.Houses.Delete();
+        DbContext.Streets.Delete();
+        DbContext.TransportStops.Delete();
     }
     
     private void SeedDb()

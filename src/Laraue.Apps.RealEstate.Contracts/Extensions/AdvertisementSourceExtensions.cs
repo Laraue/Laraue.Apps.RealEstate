@@ -6,8 +6,7 @@ public static class AdvertisementSourceExtensions
     {
         return source switch
         {
-            AdvertisementSource.Avito => "https://www.avito.ru",
-            AdvertisementSource.Cian => "https://cian.ru",
+            AdvertisementSource.SsGe => "https://home.ss.ge",
             _ => throw new InvalidOperationException(),
         };
     }

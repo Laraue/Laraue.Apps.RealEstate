@@ -7,8 +7,8 @@ public static class DateExtensions
         return value.ToString(Constants.RusDateTimeDateFormat);
     }
     
-    public static DateTime ToMoscowDateTime(this DateTime value)
+    public static DateTime ToTbilisiDateTime(this DateTime value)
     {
-        return value.AddHours(3);
+        return value.AddHours(4);
     }
 }

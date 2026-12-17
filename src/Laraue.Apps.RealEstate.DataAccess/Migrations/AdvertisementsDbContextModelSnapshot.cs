@@ -8,7 +8,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Laraue.Apps.RealEstate.Db.Migrations
+namespace Laraue.Apps.RealEstate.DataAccess.Migrations
 {
     [DbContext(typeof(AdvertisementsDbContext))]
     partial class AdvertisementsDbContextModelSnapshot : ModelSnapshot
@@ -32,18 +32,36 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.PrimitiveCollection<string[]>("Advantages")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("advantages");
+                    b.Property<string>("BuildingStatus")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("building_status");
+
+                    b.Property<long>("CityId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("city_id");
+
+                    b.Property<string>("Condition")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("condition");
 
                     b.Property<DateTime>("CrawledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("crawled_at");
 
+                    b.Property<int>("Currency")
+                        .HasColumnType("integer")
+                        .HasColumnName("currency");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
+
+                    b.Property<string>("District")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("district");
 
                     b.Property<DateTime>("FirstTimeCrawledAt")
                         .HasColumnType("timestamp with time zone")
@@ -61,30 +79,47 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("house_id");
 
-                    b.Property<double>("Ideality")
+                    b.Property<bool>("IsDesign")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_design");
+
+                    b.Property<double?>("Latitude")
                         .HasColumnType("double precision")
-                        .HasColumnName("ideality");
+                        .HasColumnName("latitude");
 
                     b.Property<string>("Link")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("link");
 
+                    b.Property<decimal>("ListedPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("listed_price");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
                     b.Property<DateTime?>("PredictedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("predicted_at");
 
-                    b.PrimitiveCollection<string[]>("Problems")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("problems");
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<int>("RatingConfidence")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating_confidence");
 
                     b.Property<DateTime?>("ReadyAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ready_at");
 
-                    b.Property<int?>("RenovationRating")
-                        .HasColumnType("integer")
+                    b.Property<decimal?>("RenovationRating")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
                         .HasColumnName("renovation_rating");
 
                     b.Property<int>("RoomsCount")
@@ -109,15 +144,20 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("square");
 
-                    b.Property<decimal>("SquareMeterPredictedPrice")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("numeric(18,4)")
-                        .HasColumnName("square_meter_predicted_price");
-
                     b.Property<decimal>("SquareMeterPrice")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("square_meter_price");
+
+                    b.Property<string>("Street")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("street");
+
+                    b.Property<string>("Subdistrict")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("subdistrict");
 
                     b.Property<int>("TotalFloorsNumber")
                         .HasColumnType("integer")
@@ -134,6 +174,9 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_advertisements");
+
+                    b.HasIndex("CityId")
+                        .HasDatabaseName("ix_advertisements_city_id");
 
                     b.HasIndex("FloorNumber")
                         .HasDatabaseName("ix_advertisements_floor_number");
@@ -159,9 +202,6 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ShortDescription"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("ShortDescription"), new[] { "gin_trgm_ops" });
 
-                    b.HasIndex("SourceId")
-                        .HasDatabaseName("ix_advertisements_source_id");
-
                     b.HasIndex("Square")
                         .HasDatabaseName("ix_advertisements_square");
 
@@ -173,6 +213,10 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
 
                     b.HasIndex("UpdatedAt")
                         .HasDatabaseName("ix_advertisements_updated_at");
+
+                    b.HasIndex("SourceType", "SourceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_advertisements_source_type_source_id");
 
                     b.ToTable("advertisements", (string)null);
                 });
@@ -258,17 +302,7 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
                         new
                         {
                             Id = 1L,
-                            Name = "Санкт-Петербург"
-                        },
-                        new
-                        {
-                            Id = 2L,
-                            Name = "Волгоград"
-                        },
-                        new
-                        {
-                            Id = 3L,
-                            Name = "Москва"
+                            Name = "Tbilisi"
                         });
                 });
 
@@ -361,9 +395,17 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int?>("Grade")
+                        .HasColumnType("integer")
+                        .HasColumnName("grade");
+
                     b.Property<DateTime>("LastAvailableAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_available_at");
+
+                    b.Property<int?>("PhotoType")
+                        .HasColumnType("integer")
+                        .HasColumnName("photo_type");
 
                     b.Property<string>("Url")
                         .IsRequired()
@@ -532,6 +574,10 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<long>("CityId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("city_id");
+
                     b.Property<string>("Color")
                         .IsRequired()
                         .HasColumnType("text")
@@ -549,506 +595,11 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
                     b.HasKey("Id")
                         .HasName("pk_transport_stops");
 
-                    b.ToTable("transport_stops", (string)null);
+                    b.HasIndex("CityId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_transport_stops_city_id_name");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1L,
-                            Color = "#cf0000",
-                            Name = "Девяткино",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 2L,
-                            Color = "#cf0000",
-                            Name = "Гражданский проспект",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 3L,
-                            Color = "#cf0000",
-                            Name = "Академическая",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 4L,
-                            Color = "#cf0000",
-                            Name = "Политехническая",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 5L,
-                            Color = "#cf0000",
-                            Name = "Площадь Мужества",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 6L,
-                            Color = "#cf0000",
-                            Name = "Лесная",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 7L,
-                            Color = "#cf0000",
-                            Name = "Выборгская",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 8L,
-                            Color = "#cf0000",
-                            Name = "Площадь Ленина",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 9L,
-                            Color = "#cf0000",
-                            Name = "Чернышевская",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 10L,
-                            Color = "#cf0000",
-                            Name = "Площадь Восстания",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 11L,
-                            Color = "#cf0000",
-                            Name = "Владимирская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 12L,
-                            Color = "#cf0000",
-                            Name = "Пушкинская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 13L,
-                            Color = "#03238b",
-                            Name = "Технологический институт",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 14L,
-                            Color = "#cf0000",
-                            Name = "Балтийская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 15L,
-                            Color = "#cf0000",
-                            Name = "Нарвская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 16L,
-                            Color = "#cf0000",
-                            Name = "Кировский завод",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 17L,
-                            Color = "#cf0000",
-                            Name = "Автово",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 18L,
-                            Color = "#cf0000",
-                            Name = "Ленинский проспект",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 19L,
-                            Color = "#cf0000",
-                            Name = "Проспект Ветеранов",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 20L,
-                            Color = "#03238b",
-                            Name = "Парнас",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 21L,
-                            Color = "#03238b",
-                            Name = "Проспект Просвещения",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 22L,
-                            Color = "#03238b",
-                            Name = "Озерки",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 23L,
-                            Color = "#03238b",
-                            Name = "Удельная",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 24L,
-                            Color = "#03238b",
-                            Name = "Пионерская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 25L,
-                            Color = "#03238b",
-                            Name = "Черная речка",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 26L,
-                            Color = "#03238b",
-                            Name = "Петроградская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 27L,
-                            Color = "#03238b",
-                            Name = "Горьковская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 28L,
-                            Color = "#03238b",
-                            Name = "Невский проспект",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 29L,
-                            Color = "#03238b",
-                            Name = "Сенная площадь",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 30L,
-                            Color = "#03238b",
-                            Name = "Фрунзенская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 31L,
-                            Color = "#03238b",
-                            Name = "Московские Ворота",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 32L,
-                            Color = "#03238b",
-                            Name = "Электросила",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 33L,
-                            Color = "#03238b",
-                            Name = "Парк Победы",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 34L,
-                            Color = "#03238b",
-                            Name = "Московская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 35L,
-                            Color = "#03238b",
-                            Name = "Звездная",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 36L,
-                            Color = "#03238b",
-                            Name = "Купчино",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 37L,
-                            Color = "#00701a",
-                            Name = "Приморская",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 38L,
-                            Color = "#00701a",
-                            Name = "Василеостровская",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 39L,
-                            Color = "#00701a",
-                            Name = "Гостиный Двор",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 40L,
-                            Color = "#00701a",
-                            Name = "Маяковская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 41L,
-                            Color = "#ff7f00",
-                            Name = "Площадь Александра Невского",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 42L,
-                            Color = "#00701a",
-                            Name = "Елизаровская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 43L,
-                            Color = "#00701a",
-                            Name = "Ломоносовская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 44L,
-                            Color = "#00701a",
-                            Name = "Пролетарская",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 45L,
-                            Color = "#00701a",
-                            Name = "Обухово",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 46L,
-                            Color = "#00701a",
-                            Name = "Рыбацкое",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 47L,
-                            Color = "#94007c",
-                            Name = "Комендантский проспект",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 48L,
-                            Color = "#94007c",
-                            Name = "Старая Деревня",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 49L,
-                            Color = "#94007c",
-                            Name = "Крестовский остров",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 50L,
-                            Color = "#94007c",
-                            Name = "Чкаловская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 51L,
-                            Color = "#94007c",
-                            Name = "Спортивная",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 52L,
-                            Color = "#94007c",
-                            Name = "Садовая",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 53L,
-                            Color = "#ff7f00",
-                            Name = "Достоевская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 54L,
-                            Color = "#ff7f00",
-                            Name = "Лиговский проспект",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 55L,
-                            Color = "#ff7f00",
-                            Name = "Новочеркасская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 56L,
-                            Color = "#ff7f00",
-                            Name = "Ладожская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 57L,
-                            Color = "#ff7f00",
-                            Name = "Проспект Большевиков",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 58L,
-                            Color = "#ff7f00",
-                            Name = "Улица Дыбенко",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 59L,
-                            Color = "#94007c",
-                            Name = "Волковская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 60L,
-                            Color = "#94007c",
-                            Name = "Звенигородская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 61L,
-                            Color = "#ff7f00",
-                            Name = "Спасская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 62L,
-                            Color = "#94007c",
-                            Name = "Обводный канал",
-                            Priority = (byte)2
-                        },
-                        new
-                        {
-                            Id = 63L,
-                            Color = "#94007c",
-                            Name = "Адмиралтейская",
-                            Priority = (byte)1
-                        },
-                        new
-                        {
-                            Id = 64L,
-                            Color = "#94007c",
-                            Name = "Международная",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 65L,
-                            Color = "#94007c",
-                            Name = "Бухарестская",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 66L,
-                            Color = "#00701a",
-                            Name = "Беговая",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 67L,
-                            Color = "#00701a",
-                            Name = "Новокрестовская",
-                            Priority = (byte)3
-                        },
-                        new
-                        {
-                            Id = 68L,
-                            Color = "#94007c",
-                            Name = "Проспект Славы",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 69L,
-                            Color = "#94007c",
-                            Name = "Дунайская",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 70L,
-                            Color = "#94007c",
-                            Name = "Шушары",
-                            Priority = (byte)4
-                        },
-                        new
-                        {
-                            Id = 71L,
-                            Color = "#ff7f00",
-                            Name = "Горный институт",
-                            Priority = (byte)4
-                        });
+                    b.ToTable("transport_stops", (string)null);
                 });
 
             modelBuilder.Entity("Laraue.Apps.RealEstate.DataAccess.Models.User", b =>
@@ -1127,10 +678,19 @@ namespace Laraue.Apps.RealEstate.Db.Migrations
 
             modelBuilder.Entity("Laraue.Apps.RealEstate.DataAccess.Models.Advertisement", b =>
                 {
+                    b.HasOne("Laraue.Apps.RealEstate.DataAccess.Models.City", "City")
+                        .WithMany()
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_advertisements_cities_city_id");
+
                     b.HasOne("Laraue.Apps.RealEstate.DataAccess.Models.House", "House")
                         .WithMany()
                         .HasForeignKey("HouseId")
                         .HasConstraintName("fk_advertisements_houses_house_id");
+
+                    b.Navigation("City");
 
                     b.Navigation("House");
                 });

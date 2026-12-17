@@ -1,0 +1,33 @@
+namespace Laraue.Apps.RealEstate.Crawling.AppServices.SsGe;
+
+public sealed class SsGeCrawlerOptions
+{
+    /// <summary>
+    /// List page address, <c>{0}</c> is the page number.
+    /// </summary>
+    public required string ListUrl { get; init; }
+
+    public required long CityId { get; init; }
+
+    public required string UserAgent { get; init; }
+
+    /// <summary>
+    /// The least time between two requests to the site.
+    /// </summary>
+    public required TimeSpan RequestDelay { get; init; }
+
+    public required TimeSpan TimeBetweenSessions { get; init; }
+
+    /// <summary>
+    /// How long to stay away after the site refuses a request.
+    /// </summary>
+    public required TimeSpan PauseWhenBlocked { get; init; }
+
+    public required int MaxPagesPerSession { get; init; }
+
+    /// <summary>
+    /// The session ends after this many pages in a row with nothing new or changed.
+    /// Paid ads come first on the site, so one such page means little.
+    /// </summary>
+    public required int StopAfterUnchangedPages { get; init; }
+}

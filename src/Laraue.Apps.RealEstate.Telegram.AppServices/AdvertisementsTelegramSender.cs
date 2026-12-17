@@ -114,7 +114,7 @@ public sealed class AdvertisementsTelegramSender : IAdvertisementsTelegramSender
             {
                 MaxDate = maxDate,
                 MinDate = minValue,
-                MinRenovationRating = 7,
+                MinRenovationRating = 5,
                 SortBy = AdvertisementsSort.UpdatedAt,
                 SortOrderBy = SortOrder.Descending,
                 MinPrice = 5_000_000,

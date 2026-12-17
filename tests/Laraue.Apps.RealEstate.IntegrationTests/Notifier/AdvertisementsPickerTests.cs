@@ -1,7 +1,6 @@
 ﻿using Laraue.Apps.RealEstate.AppServices.Services;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess.Models;
-using Laraue.Apps.RealEstate.DataAccess.Storage;
 using Laraue.Apps.RealEstate.Telegram.AppServices;
 using Laraue.Core.DateTime.Services.Abstractions;
 using Moq;
@@ -21,7 +20,7 @@ public sealed class AdvertisementsPickerTests : TestWithDatabase
         _picker = new PublicAdvertisementsPicker(
             DbContext,
             _dateTimeProviderMock.Object,
-            new AdvertisementService(DbContext, new HousesService(DbContext)));
+            new AdvertisementService(DbContext));
     }
 
     [Fact(Skip = "No now used")]

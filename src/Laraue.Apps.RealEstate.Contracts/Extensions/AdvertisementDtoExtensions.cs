@@ -32,8 +32,16 @@ public static class AdvertisementDtoExtensions
         result.AppendLine($"Цена за кв.м: {advertisement.SquareMeterPrice.ToHumanReadableCurrencyString()}");
         result.AppendLine($"Площадь: {advertisement.Square} кв.м");
         result.AppendLine($"Этаж: {advertisement.FloorNumber}/{advertisement.TotalFloorsNumber}");
-        result.AppendLine($"Оценка ремонта: {advertisement.RenovationRating}/10");
-        result.AppendLine($"Обновлено: {advertisement.UpdatedAt:G}");
+        if (advertisement.RenovationRating is not null)
+        {
+            result.AppendLine($"Оценка ремонта: {advertisement.RenovationRating:0.#}/6{(advertisement.IsDesign ? ", дизайнерский" : "")}");
+        }
+
+        if (advertisement.Condition is not null)
+        {
+            result.AppendLine($"Состояние по объявлению: {advertisement.Condition}");
+        }
+        result.AppendLine($"Обновлено: {advertisement.UpdatedAt.ToTbilisiDateTime():G}");
         
         result.AppendLine("Метро:");
             

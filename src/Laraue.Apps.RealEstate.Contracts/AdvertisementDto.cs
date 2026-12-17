@@ -22,19 +22,38 @@ public sealed record AdvertisementDto
     
     public required decimal SquareMeterPrice { get; init; }
     
-    public required int? RenovationRating { get; init; }
+    public required decimal? RenovationRating { get; init; }
+
+    public required RatingConfidence RatingConfidence { get; init; }
+
+    public required bool IsDesign { get; init; }
 
     public required DateTime UpdatedAt { get; init; }
     public required DateTime CrawledAt { get; init; }
     public required DateTime FirstTimeCrawledAt { get; init; }
     public required string? ShortDescription { get; init; }
-    public required string[] Advantages { get; init; }
-    public required string[] Problems { get; init; }
     public required long? HouseId { get; init; }
     public required string? HouseNumber { get; init; }
     public required string? Address { get; init; }
     public required string? CityName { get; init; }
+    public required string? District { get; init; }
+    public required string? Subdistrict { get; init; }
+    public required DateTime? PublishedAt { get; init; }
+
+    /// <summary>
+    /// Condition stated by the seller.
+    /// </summary>
+    public required string? Condition { get; init; }
+
+    public required string? BuildingStatus { get; init; }
+    /// <summary>
+    /// What the flat would cost at the median square meter price of similar flats.
+    /// </summary>
     public decimal? PredictedMarketPrice { get; set; }
+
+    public int? ComparedFlatsCount { get; set; }
+
+    public string? ComparedArea { get; set; }
 
     public required IEnumerable<AdvertisementMetroStationDto> MetroStations { get; init; }
     public required IEnumerable<AdvertisementImageDto> Images { get; init; }

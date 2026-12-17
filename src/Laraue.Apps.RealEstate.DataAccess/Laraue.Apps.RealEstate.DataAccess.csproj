@@ -20,14 +20,4 @@
     <ProjectReference Include="..\Laraue.Apps.RealEstate.Crawling.Contracts\Laraue.Apps.RealEstate.Crawling.Contracts.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Update="Data\metro.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Remove="Migrations\AdvertisimentsDbContextModelSnapshot.cs" />
-  </ItemGroup>
-
 </Project>

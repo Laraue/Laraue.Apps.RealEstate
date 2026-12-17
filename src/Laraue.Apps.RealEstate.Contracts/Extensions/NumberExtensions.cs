@@ -8,7 +8,7 @@ public static class NumberExtensions
     public static string ToHumanReadableCurrencyString<T>(this INumber<T> value) where T : INumber<T>
     {
         return string.Format(
-            new CultureInfo("ru-RU"),
+            new CultureInfo("en-US"),
             "{0:C0}",
             value);
     }

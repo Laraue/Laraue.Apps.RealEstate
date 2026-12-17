@@ -21,6 +21,11 @@ public interface IAdvertisementService
         AdvertisementByIdRequest request);
 
     /// <summary>
+    /// Get districts and subdistricts that have flats.
+    /// </summary>
+    Task<IList<AreaDto>> GetAreasAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Get common chart with data for the each day in the passed date range.
     /// </summary>
     /// <param name="request"></param>

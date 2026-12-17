@@ -43,6 +43,7 @@ public sealed class AdvertisementsController : ControllerBase
                RoomsCount = request.Filter.RoomsCount,
                Source = request.Filter.Source,
                SearchString = request.Filter.SearchString,
+               Areas = request.Filter.Areas,
                CityId = request.Filter.CityId,
             },
             Pagination = new PaginationData
@@ -51,6 +52,12 @@ public sealed class AdvertisementsController : ControllerBase
                PerPage = request.Pagination.PerPage,
             }
          });
+   }
+
+   [HttpGet("areas")]
+   public Task<IList<AreaDto>> GetAreasAsync(CancellationToken cancellationToken)
+   {
+      return _service.GetAreasAsync(cancellationToken);
    }
 
    [HttpGet("chart")]

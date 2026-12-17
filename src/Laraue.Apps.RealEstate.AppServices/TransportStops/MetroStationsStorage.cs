@@ -21,7 +21,8 @@ public sealed class MetroStationsStorage : IMetroStationsStorage
             $"Stations",
             entry =>
             {
-                entry.AbsoluteExpiration = DateTimeOffset.MaxValue;
+                // stations appear as the crawler meets them
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
                 
                 using var scope = _serviceProvider.CreateScope();
                 

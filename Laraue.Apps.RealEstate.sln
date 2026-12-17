@@ -24,7 +24,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Laraue.Apps.RealEstate.Cont
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Laraue.Apps.RealEstate.Telegram.AppServices", "src\Laraue.Apps.RealEstate.Telegram.AppServices\Laraue.Apps.RealEstate.Telegram.AppServices.csproj", "{AFF041CB-9DD6-424F-85E4-2A7C275FDC7D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Laraue.Apps.RealEstate.GpuWorkerHost", "src\Laraue.Apps.RealEstate.GpuWorkerHost\Laraue.Apps.RealEstate.GpuWorkerHost.csproj", "{EA3AA985-DDDB-4412-8C3F-09D3E5FE3CD6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Laraue.Apps.RealEstate.RecognitionHost", "src\Laraue.Apps.RealEstate.RecognitionHost\Laraue.Apps.RealEstate.RecognitionHost.csproj", "{EA3AA985-DDDB-4412-8C3F-09D3E5FE3CD6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Laraue.Apps.RealEstate.UnitTests", "tests\Laraue.Apps.RealEstate.UnitTests\Laraue.Apps.RealEstate.UnitTests.csproj", "{9E014506-0CE6-45B2-91AC-68A6C3465F7C}"
 EndProject

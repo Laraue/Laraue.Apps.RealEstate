@@ -1,5 +1,3 @@
-﻿using System.Reflection;
-using System.Text.Json;
 using Laraue.Apps.RealEstate.DataAccess.Models;
 using Laraue.Core.Extensions.Hosting.EfCore;
 using Laraue.Telegram.NET.Interceptors.EFCore;
@@ -71,7 +69,8 @@ public sealed class AdvertisementsDbContext : DbContext, IJobsDbContext, IInterc
 
         modelBuilder.Entity<Advertisement>(entity =>
         {
-            entity.HasIndex(x => x.SourceId);
+            entity.HasIndex(x => new { x.SourceType, x.SourceId }).IsUnique();
+            entity.HasIndex(x => x.CityId);
             entity.HasIndex(x => x.UpdatedAt);
             entity.HasIndex(x => x.Square);
             entity.HasIndex(x => x.RoomsCount);
@@ -94,44 +93,11 @@ public sealed class AdvertisementsDbContext : DbContext, IJobsDbContext, IInterc
         modelBuilder.Entity<Selection>()
             .HasIndex(x => x.SentAt);
 
-        using var fileStream = File.OpenRead(Path.Combine(
-            Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Data/metro.json"));
+        modelBuilder.Entity<TransportStop>()
+            .HasIndex(x => new { x.CityId, x.Name })
+            .IsUnique();
 
-        var metroStations = JsonSerializer.Deserialize<CianMetroStation[]>(
-            fileStream, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-
-        for (var i = 0; i < metroStations.Length; i++)
-        {
-            var metroStation = metroStations[i];
-            modelBuilder.Entity<TransportStop>()
-                .HasData(new TransportStop
-                {
-                    Id = i + 1,
-                    Color = metroStation.Color,
-                    Name = metroStation.Name,
-                    Priority = metroStation.Priority,
-                });
-        }
-
-        modelBuilder.Entity<City>(builder =>
-        {
-            builder.HasData(
-                new City
-                {
-                    Id = 1,
-                    Name = "Санкт-Петербург"
-                },
-                new City
-                {
-                    Id = 2,
-                    Name = "Волгоград"
-                },
-                new City
-                {
-                    Id = 3,
-                    Name = "Москва"
-                });
-        });
+        modelBuilder.Entity<City>().HasData(new City { Id = 1, Name = "Tbilisi" });
         
         modelBuilder.Entity<Street>(builder =>
         {
@@ -143,22 +109,14 @@ public sealed class AdvertisementsDbContext : DbContext, IJobsDbContext, IInterc
             builder.HasIndex(x => new { x.StreetId, x.Number }).IsUnique();
         });
     }
-
-    private sealed record CianMetroStation
-    {
-        public int CianId { get; init; }
-        public string Name { get; init; } = default!;
-        public string Color { get; init; } = default!;
-        public byte Priority { get; init; }
-    }
 }
 
-public class CianCrawlerDbContextFactory : IDesignTimeDbContextFactory<AdvertisementsDbContext>
+public class AdvertisementsDbContextFactory : IDesignTimeDbContextFactory<AdvertisementsDbContext>
 {
     public AdvertisementsDbContext CreateDbContext(string[] args)
     {
         return new AdvertisementsDbContext(new DbContextOptionsBuilder()
-            .UseNpgsql("User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=cian_crawler;Command Timeout=0")
+            .UseNpgsql("User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=real_estate;Command Timeout=0")
             .UseSnakeCaseNamingConvention()
             .Options);
     }

@@ -4,7 +4,6 @@ using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.Contracts.Extensions;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Apps.RealEstate.DataAccess.Models;
-using Laraue.Apps.RealEstate.DataAccess.Storage;
 using Laraue.Core.DataAccess.Contracts;
 using Laraue.Core.DataAccess.EFCore.Extensions;
 using Microsoft.EntityFrameworkCore;
@@ -14,14 +13,10 @@ namespace Laraue.Apps.RealEstate.AppServices.Services;
 public sealed class AdvertisementService : IAdvertisementService
 {
     private readonly AdvertisementsDbContext _dbContext;
-    private readonly IHousesStorage _housesStorage;
 
-    public AdvertisementService(
-        AdvertisementsDbContext dbContext,
-        IHousesStorage housesStorage)
+    public AdvertisementService(AdvertisementsDbContext dbContext)
     {
         _dbContext = dbContext;
-        _housesStorage = housesStorage;
     }
     
     private static readonly Expression<Func<Advertisement, AdvertisementDto>> AdvertisementProjection =
@@ -37,10 +32,10 @@ public sealed class AdvertisementService : IAdvertisementService
             RoomsCount = x.RoomsCount,
             SourceId = x.SourceId,
             SourceType = x.SourceType,
-            RenovationRating = x.RenovationRating.GetValueOrDefault(),
+            RenovationRating = x.RenovationRating,
+            RatingConfidence = x.RatingConfidence,
+            IsDesign = x.IsDesign,
             ShortDescription = x.ShortDescription,
-            Advantages = x.Advantages,
-            Problems = x.Problems,
             MetroStations = x.TransportStops
                 .Select(y => new AdvertisementMetroStationDto
                 {
@@ -54,9 +49,14 @@ public sealed class AdvertisementService : IAdvertisementService
             FirstTimeCrawledAt = x.FirstTimeCrawledAt,
             CrawledAt = x.CrawledAt,
             HouseNumber = x.House!.Number,
-            CityName = x.House!.Street.City.Name,
+            CityName = x.City!.Name,
+            District = x.District,
+            Subdistrict = x.Subdistrict,
+            PublishedAt = x.PublishedAt,
+            Condition = x.Condition,
+            BuildingStatus = x.BuildingStatus,
             HouseId = x.HouseId,
-            Address = x.House.Street.Name,
+            Address = x.Street,
             Images = x.LinkedImages
                 .Select(y => new AdvertisementImageDto
                 {
@@ -70,7 +70,6 @@ public sealed class AdvertisementService : IAdvertisementService
     {
         var query = _dbContext.Advertisements
             .Where(x => x.ReadyAt != null)
-            .Where(x => x.RenovationRating > 0)
             .Where(x => x.DeletedAt == null);
         
         var filter = request.Filter;
@@ -97,7 +96,7 @@ public sealed class AdvertisementService : IAdvertisementService
 
         if (filter.CityId is not null)
         {
-            query = query.Where(x => x.House!.Street.CityId == filter.CityId);
+            query = query.Where(x => x.CityId == filter.CityId);
         }
 
         if (filter.MinPrice is not null)
@@ -171,16 +170,29 @@ public sealed class AdvertisementService : IAdvertisementService
             query = query.Where(x => x.SourceType == filter.Source);
         }
         
-        if (!string.IsNullOrEmpty(filter.SearchString))
+        if (filter.Areas?.Any() ?? false)
         {
-            query = query.Where(x => EF.Functions.TrigramsAreNotWordSimilar(x.ShortDescription!, filter.SearchString));
+            query = query.Where(x => filter.Areas.Contains(x.District!) || filter.Areas.Contains(x.Subdistrict!));
+        }
+
+        // each word has to be found in the address or in the description
+        foreach (var word in (filter.SearchString ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pattern = $"%{word.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            query = query.Where(x => EF.Functions.ILike(x.ShortDescription!, pattern)
+                || EF.Functions.ILike(x.Street!, pattern)
+                || EF.Functions.ILike(x.District!, pattern)
+                || EF.Functions.ILike(x.Subdistrict!, pattern));
         }
         
         var orderedQuery = filter.SortBy switch
         {
             AdvertisementsSort.UpdatedAt => query.OrderBy(x => x.UpdatedAt, filter.SortOrderBy),
             AdvertisementsSort.SquareMeterPrice => query.OrderBy(x => x.SquareMeterPrice, filter.SortOrderBy),
-            AdvertisementsSort.RenovationRating => query.OrderBy(x => x.RenovationRating, filter.SortOrderBy),
+            // flats without a grade go last in both directions
+            AdvertisementsSort.RenovationRating => filter.SortOrderBy == SortOrder.Ascending
+                ? query.OrderBy(x => x.RenovationRating == null).ThenBy(x => x.RenovationRating)
+                : query.OrderBy(x => x.RenovationRating == null).ThenByDescending(x => x.RenovationRating),
             AdvertisementsSort.TotalPrice => query.OrderBy(x => x.TotalPrice, filter.SortOrderBy),
             AdvertisementsSort.Square => query.OrderBy(x => x.Square, filter.SortOrderBy),
             AdvertisementsSort.RoomsCount => query.OrderBy(x => x.RoomsCount, filter.SortOrderBy),
@@ -208,6 +220,21 @@ public sealed class AdvertisementService : IAdvertisementService
             .SingleOrDefaultAsync();
     }
 
+    public async Task<IList<AreaDto>> GetAreasAsync(CancellationToken cancellationToken = default)
+    {
+        var areas = await _dbContext.Advertisements
+            .Where(x => x.ReadyAt != null && x.DeletedAt == null && x.District != null)
+            .GroupBy(x => new { x.District, x.Subdistrict })
+            .Select(x => new { x.Key.District, x.Key.Subdistrict, Count = x.Count() })
+            .ToListAsync(cancellationToken);
+
+        return areas
+            .OrderBy(x => x.District)
+            .ThenBy(x => x.Subdistrict)
+            .Select(x => new AreaDto(x.District!, x.Subdistrict, x.Count))
+            .ToList();
+    }
+
     public async Task<IList<MainChartDayItemDto>> GetMainChartAsync(RangeChartRequest request)
     {
         var query = _dbContext
@@ -228,155 +255,72 @@ public sealed class AdvertisementService : IAdvertisementService
         return await GetMainChartAsync(query);
     }
 
+    private const int MinComparedFlats = 5;
+    private const decimal ComparedGradeDistance = 1;
+
+    /// <summary>
+    /// Compares each flat with the flats of the same area and finish: those with a close grade,
+    /// or, for a flat without a grade, those the seller describes the same way.
+    /// The subdistrict is used when it has enough such flats, otherwise the district.
+    /// </summary>
     private async Task EnrichMarketPrice(IList<AdvertisementDto> advertisements, CancellationToken cancellationToken)
     {
-        var houseIds = advertisements
-            .Select(a => a.HouseId)
-            .Where(a => a != null)
-            .Cast<long>()
+        var districts = advertisements
+            .Select(x => x.District)
+            .OfType<string>()
+            .Distinct()
             .ToArray();
-        
-        var similarAdvertisement = await GetSimilarAdvertisements(houseIds, cancellationToken);
-        var similarAdvertisementsByHouseId = similarAdvertisement
-            .GroupBy(x => x.HouseId)
-            .ToDictionary(x => x.Key, x => x.ToArray());
+
+        var flats = await _dbContext.Advertisements
+            .Where(x => x.ReadyAt != null && x.DeletedAt == null)
+            .Where(x => districts.Contains(x.District!))
+            .Select(x => new ComparedFlat(
+                x.Id, x.District!, x.Subdistrict, x.Condition, x.RenovationRating, x.SquareMeterPrice))
+            .ToArrayAsync(cancellationToken);
 
         foreach (var advertisement in advertisements)
         {
-            if (advertisement.HouseId is not null
-                && similarAdvertisementsByHouseId.TryGetValue(advertisement.HouseId.Value, out var similarAdvertisements))
+            var similar = flats
+                .Where(x => x.Id != advertisement.Id && x.District == advertisement.District)
+                .Where(x => HasSameFinish(advertisement, x))
+                .ToArray();
+
+            var area = advertisement.Subdistrict;
+            var peers = similar.Where(x => x.Subdistrict == area).ToArray();
+            if (area is null || peers.Length < MinComparedFlats)
             {
-                EnrichMarketPrice(advertisement, similarAdvertisements);
-            }
-        }
-    }
-
-    private static void EnrichMarketPrice(AdvertisementDto advertisement, SimilarAdvertisement[] similarAdvertisements)
-    {
-        const int minAdvRequired = 5;
-        
-        if (similarAdvertisements.Length < minAdvRequired + 1)
-        {
-            return;
-        }
-        
-        var similar = similarAdvertisements
-            .Where(a => a.Id != advertisement.Id)
-            .ToArray();
-
-        var medianSquareMeterPrice = similar
-            .Select(s => s.SquareMeterPrice)
-            .Median();
-
-        var medianRenovationRating = similar
-            .Select(s => s.RenovationRating)
-            .Median();
-
-        var medianRenovationUnitSquareMeterPrice = medianSquareMeterPrice / (decimal)medianRenovationRating;
-        advertisement.PredictedMarketPrice = medianRenovationUnitSquareMeterPrice * advertisement.RenovationRating * advertisement.Square;
-    }
-
-    private async Task<SimilarAdvertisement[]> GetSimilarAdvertisements(IEnumerable<long> houseIds, CancellationToken cancellationToken)
-    {
-        var houseAddresses = await _dbContext.Houses
-            .Where(h => houseIds.Contains(h.Id))
-            .Select(h => new
-            {
-                h.Id,
-                h.StreetId,
-                HouseNumber = h.Number,
-            })
-            .ToArrayAsync(cancellationToken);
-
-        var addressesToSearch = new HashSet<SearchableByStreetIdFlatAddress>();
-        foreach (var houseAddress in houseAddresses)
-        {
-            var possibleIntHouseNumber = GetHouseNumber(houseAddress.HouseNumber);
-            var searchableHouseNumbers = GetHouseNumberWithNeighbours(possibleIntHouseNumber);
-
-            foreach (var searchableHouseNumber in searchableHouseNumbers)
-            {
-                addressesToSearch.Add(
-                    new SearchableByStreetIdFlatAddress
-                    {
-                        StreetId = houseAddress.StreetId,
-                        HouseNumber = searchableHouseNumber,
-                    });
-            }
-        }
-
-        var allHouses = await _housesStorage.GetHouses(
-            addressesToSearch,
-            cancellationToken);
-
-        return await _dbContext.Advertisements
-            .Where(a => allHouses.Values.Contains(a.HouseId!.Value))
-            .Where(a => a.RenovationRating > 0)
-            .Select(a => new SimilarAdvertisement
-            {
-                Id = a.Id,
-                HouseNumber = a.House!.Number,
-                RenovationRating = a.RenovationRating!.Value,
-                Square = a.Square,
-                SquareMeterPrice = a.SquareMeterPrice,
-                HouseId = a.HouseId!.Value,
-            })
-            .ToArrayAsync(cancellationToken);
-    }
-
-    private string GetHouseNumber(string houseNumber)
-    {
-        var lastNumberIndex = 0;
-        foreach (var houseNumberChar in houseNumber)
-        {
-            if (houseNumberChar is < '0' or > '9')
-            {
-                break;
+                area = advertisement.District;
+                peers = similar;
             }
 
-            lastNumberIndex++;
-        }
-
-        var intHouseNumber = houseNumber[..lastNumberIndex];
-        return intHouseNumber;
-    }
-
-    private string[] GetHouseNumberWithNeighbours(string houseNumber)
-    {
-        if (!int.TryParse(houseNumber, out var houseNumberInt))
-        {
-            return [houseNumber];
-        }
-        
-        const int maxOffset = 15;
-
-        var result = new List<string>(maxOffset + 1)
-        {
-            houseNumber
-        };
-
-        for (var i = houseNumberInt; i >= houseNumberInt - maxOffset; i--)
-        {
-            if (i < 1)
+            if (peers.Length < MinComparedFlats)
             {
-                break;
+                continue;
             }
-            
-            result.Add(i.ToString());
+
+            advertisement.PredictedMarketPrice = Math.Round(
+                peers.Select(x => x.SquareMeterPrice).Median() * advertisement.Square);
+            advertisement.ComparedFlatsCount = peers.Length;
+            advertisement.ComparedArea = area;
         }
-        
-        return result.ToArray();
     }
 
-    public record SimilarAdvertisement
+    private static bool HasSameFinish(AdvertisementDto advertisement, ComparedFlat other)
     {
-        public long Id { get; init; }
-        public decimal Square { get; init; }
-        public decimal SquareMeterPrice { get; init; }
-        public int RenovationRating { get; init; }
-        public long HouseId { get; init; }
-        public string HouseNumber { get; init; }
+        return advertisement.RenovationRating is { } grade
+            ? other.RenovationRating is { } otherGrade && Math.Abs(grade - otherGrade) <= ComparedGradeDistance
+            : other.RenovationRating is null
+                && advertisement.Condition is not null
+                && other.Condition == advertisement.Condition;
     }
+
+    private sealed record ComparedFlat(
+        long Id,
+        string District,
+        string? Subdistrict,
+        string? Condition,
+        decimal? RenovationRating,
+        decimal SquareMeterPrice);
 
     private static Task<List<MainChartDayItemDto>> GetMainChartAsync(IQueryable<Advertisement> query)
     {

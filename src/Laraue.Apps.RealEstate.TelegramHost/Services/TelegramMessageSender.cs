@@ -77,7 +77,7 @@ public sealed class TelegramMessageSender : ITelegramMessageSender
                     ? DateTime.UtcNow
                     : DateTime.UtcNow.Add(-(DateTime.UtcNow - sentAt.Value));
                 
-                sb.Append($" - {willSendAt.ToMoscowDateTime().ToHumanReadableString()} 🔔");
+                sb.Append($" - {willSendAt.ToTbilisiDateTime().ToHumanReadableString()} 🔔");
             }
             
             messageBuilder.AddInlineKeyboardButtons(new []

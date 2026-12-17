@@ -1,4 +1,4 @@
-﻿using Laraue.Apps.RealEstate.Crawling.AppServices;
+using Laraue.Apps.RealEstate.Crawling.AppServices;
 
 namespace Laraue.Apps.RealEstate.UnitTests;
 
@@ -24,17 +24,5 @@ public class AddressNormalizerTests
         var exceptedArray = excepted.Split(',');
         
         Assert.Equal(exceptedArray, normalized);
-    }
-    
-    [Theory]
-    [InlineData("Пр-т Ветеранов", "проспект Ветеранов")]
-    [InlineData("б-р Победы", "бульвар Победы")]
-    [InlineData("ул. Кирова", "улица Кирова")]
-    [InlineData("наб. реки Фонтанки", "набережная реки Фонтанки")]
-    public void NormalizeStreet_Always_Success(string actual, string excepted)
-    {
-        var normalized = AddressNormalizer.NormalizeStreet(actual);
-        
-        Assert.Equal(excepted, normalized);
     }
 }

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Laraue.Apps.RealEstate.DataAccess.Migrations
 {
     [DbContext(typeof(AdvertisementsDbContext))]
-    [Migration("20261217174103_Initial")]
+    [Migration("20261217180940_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -34,11 +34,6 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.PrimitiveCollection<string[]>("Advantages")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("advantages");
 
                     b.Property<string>("BuildingStatus")
                         .HasMaxLength(100)
@@ -87,9 +82,9 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("house_id");
 
-                    b.Property<double>("Ideality")
-                        .HasColumnType("double precision")
-                        .HasColumnName("ideality");
+                    b.Property<bool>("IsDesign")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_design");
 
                     b.Property<double?>("Latitude")
                         .HasColumnType("double precision")
@@ -113,21 +108,21 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("predicted_at");
 
-                    b.PrimitiveCollection<string[]>("Problems")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("problems");
-
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
+
+                    b.Property<int>("RatingConfidence")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating_confidence");
 
                     b.Property<DateTime?>("ReadyAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ready_at");
 
-                    b.Property<int?>("RenovationRating")
-                        .HasColumnType("integer")
+                    b.Property<decimal?>("RenovationRating")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
                         .HasColumnName("renovation_rating");
 
                     b.Property<int>("RoomsCount")
@@ -151,11 +146,6 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("square");
-
-                    b.Property<decimal>("SquareMeterPredictedPrice")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("numeric(18,4)")
-                        .HasColumnName("square_meter_predicted_price");
 
                     b.Property<decimal>("SquareMeterPrice")
                         .HasPrecision(18, 4)
@@ -408,9 +398,17 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int?>("Grade")
+                        .HasColumnType("integer")
+                        .HasColumnName("grade");
+
                     b.Property<DateTime>("LastAvailableAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_available_at");
+
+                    b.Property<int?>("PhotoType")
+                        .HasColumnType("integer")
+                        .HasColumnName("photo_type");
 
                     b.Property<string>("Url")
                         .IsRequired()

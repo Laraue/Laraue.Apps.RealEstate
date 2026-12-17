@@ -1,11 +1,10 @@
 using Laraue.Apps.RealEstate.DataAccess;
-using Laraue.Apps.RealEstate.GpuWorkerHost.Jobs;
 using Laraue.Apps.RealEstate.Prediction.AppServices;
+using Laraue.Apps.RealEstate.RecognitionHost.Jobs;
 using Laraue.Core.DateTime.Services.Abstractions;
 using Laraue.Core.DateTime.Services.Impl;
 using Laraue.Core.Extensions.Hosting;
 using Laraue.Core.Extensions.Hosting.EfCore;
-using Laraue.Core.Ollama;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -17,29 +16,22 @@ var services = builder.Services;
 services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 services.AddScoped<IJobsDbContext>(sp => sp.GetRequiredService<AdvertisementsDbContext>());
 
-services.AddOptions<PredictionOptions>();
-services.Configure<PredictionOptions>(builder.Configuration.GetSection("PredictionOptions"));
-
 // Configure database
 services.AddDbContext<AdvertisementsDbContext>(s =>
     s.UseNpgsql(builder.Configuration.GetConnectionString("Postgre"))
         .UseSnakeCaseNamingConvention());
 
-// Configure prediction services
-services.AddScoped<IPredictor, OllamaRealEstatePredictor>();
-services.AddHttpClient<IRemoteImagesPredictor, RemoteImagesPredictor>();
-services.AddHttpClient<IOllamaPredictor, OllamaPredictor>((serviceProvider, client) =>
+// Configure recognition
+services.Configure<RecognitionOptions>(builder.Configuration.GetRequiredSection("Recognition"));
+services.AddSingleton<IPhotoRecognizer, PhotoRecognizer>();
+services.AddHttpClient<RecognizeFlatsJob>((serviceProvider, client) =>
 {
-    var options = serviceProvider.GetRequiredService<IOptions<PredictionOptions>>().Value;
-    
-    client.BaseAddress = new Uri(options.OllamaBaseAddress);
-    client.Timeout = options.Timeout;
+    var options = serviceProvider.GetRequiredService<IOptions<RecognitionOptions>>().Value;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+    client.Timeout = TimeSpan.FromSeconds(30);
 });
 
-services.AddScoped<EstimateImagesRenovationJob.IRepository, EstimateImagesRenovationJob.Repository>();
-services
-    .AddBackgroundJob<EstimateImagesRenovationJob, EmptyJobData>(
-        "EstimateImagesRenovationJob");
+services.AddBackgroundJob<RecognizeFlatsJob, EmptyJobData>("RecognizeFlatsJob");
 
 var app = builder.Build();
 

@@ -16,6 +16,6 @@ As default, crawlers for Moscow, Saint Petersburg and Volgograd are enabled. It 
 ## Host information
 **Laraue.Apps.RealEstate.ApiHost**: Provide API to the ready advertisements.  
 **Laraue.Apps.RealEstate.CrawlingHost**: Collect advertisements and put them into DB.  
-**Laraue.Apps.RealEstate.GpuWorkerHost**: Sequentially get predictions for each advertisement and update prediction in DB.  
+**Laraue.Apps.RealEstate.RecognitionHost**: Grades the photos of each new flat with a local ONNX model and saves the flat grade.  
 **Laraue.Apps.RealEstate.TelegramHost**: Host to set up telegram notifications about new advertisements.  
 **Laraue.Apps.RealEstate.WorkerHost**: The host marking advertisements as ready for API and also remove these flugs.  

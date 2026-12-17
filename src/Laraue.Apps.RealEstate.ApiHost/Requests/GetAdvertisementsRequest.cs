@@ -55,5 +55,7 @@ public class Filter
     
     public AdvertisementSource? Source { get; init; }
     
-    public string? SearchString { get; init; } 
+    public string? SearchString { get; init; }
+
+    public IList<string>? Areas { get; init; }
 }

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Net;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Core.DateTime.Services.Abstractions;
 using Laraue.Core.Extensions.Hosting;
@@ -17,8 +18,9 @@ public class CleanUnavailableLinksJob(
 {
     private readonly TimeSpan _timeToRecheckAdvertisement = TimeSpan.FromDays(7);
     private readonly TimeSpan _timeBetweenJobsRun = TimeSpan.FromMinutes(5);
-    private const int MaxParallelism = 6;
+    private const int MaxParallelism = 1;
     private const int BatchSize = 150;
+    private static readonly TimeSpan RequestDelay = TimeSpan.FromMilliseconds(500);
 
     public override async Task<TimeSpan> ExecuteAsync(
         JobState<EmptyJobData> jobState,
@@ -66,8 +68,10 @@ public class CleanUnavailableLinksJob(
                             return;
                         }
                         
-                        var response = await client.GetAsync(imageUri, ct);
-                        if (!response.IsSuccessStatusCode)
+                        await Task.Delay(RequestDelay, ct);
+                        using var response = await client.GetAsync(imageUri, HttpCompletionOption.ResponseHeadersRead, ct);
+                        // other errors say nothing about the photo itself
+                        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
                         {
                             failed.Add(image.Id);
                         }

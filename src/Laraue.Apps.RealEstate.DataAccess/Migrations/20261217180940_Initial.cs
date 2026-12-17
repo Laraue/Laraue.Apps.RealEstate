@@ -50,7 +50,9 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                     id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     url = table.Column<string>(type: "text", nullable: false),
-                    last_available_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    last_available_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    photo_type = table.Column<int>(type: "integer", nullable: true),
+                    grade = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -228,11 +230,9 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                     predicted_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     ready_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     deleted_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    renovation_rating = table.Column<int>(type: "integer", nullable: true),
-                    advantages = table.Column<string[]>(type: "text[]", nullable: false),
-                    problems = table.Column<string[]>(type: "text[]", nullable: false),
-                    square_meter_predicted_price = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: false),
-                    ideality = table.Column<double>(type: "double precision", nullable: false),
+                    renovation_rating = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true),
+                    rating_confidence = table.Column<int>(type: "integer", nullable: false),
+                    is_design = table.Column<bool>(type: "boolean", nullable: false),
                     flat_type = table.Column<int>(type: "integer", nullable: true),
                     house_id = table.Column<long>(type: "bigint", nullable: true)
                 },

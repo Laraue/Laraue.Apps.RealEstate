@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.Crawling.Contracts;
 
@@ -109,15 +109,14 @@ public sealed class Advertisement
     /// </summary>
     public DateTime? DeletedAt { get; set; }
 
-    public int? RenovationRating { get; set; }
-    public string[] Advantages { get; set; } = [];
-    public string[] Problems { get; set; } = [];
+    public decimal? RenovationRating { get; set; }
 
-    [Obsolete]
-    public decimal SquareMeterPredictedPrice { get; set; }
+    public RatingConfidence RatingConfidence { get; set; }
 
-    [Obsolete]
-    public double Ideality { get; set; }
+    /// <summary>
+    /// The flat was finished by a custom design project.
+    /// </summary>
+    public bool IsDesign { get; set; }
 
     public FlatType? FlatType { get; set; }
     

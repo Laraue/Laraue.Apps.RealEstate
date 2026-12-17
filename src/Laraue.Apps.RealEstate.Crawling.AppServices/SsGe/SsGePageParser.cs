@@ -87,7 +87,8 @@ public static partial class SsGePageParser
             District = Text(address, "districtTitle"),
             Subdistrict = Text(address, "subdistrictTitle"),
             Street = Text(address, "streetTitle"),
-            HouseNumber = Text(address, "streetNumber"),
+            // the site shows "0" when the seller gave no number
+            HouseNumber = Text(address, "streetNumber") is var number && number != "0" ? number : null,
             Latitude = (double?)Number(data, "locationLatitude"),
             Longitude = (double?)Number(data, "locationLongitude"),
             Condition = Text(data, "state"),

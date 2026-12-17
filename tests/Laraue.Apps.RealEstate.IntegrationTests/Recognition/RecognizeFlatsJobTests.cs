@@ -2,7 +2,7 @@ using System.Net;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess.Models;
 using Laraue.Apps.RealEstate.Prediction.AppServices;
-using Laraue.Apps.RealEstate.RecognitionHost.Jobs;
+using Laraue.Apps.RealEstate.WorkerHost.Jobs;
 using Laraue.Core.DateTime.Services.Impl;
 using Laraue.Core.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;

@@ -7,7 +7,7 @@ using Laraue.Core.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-namespace Laraue.Apps.RealEstate.RecognitionHost.Jobs;
+namespace Laraue.Apps.RealEstate.WorkerHost.Jobs;
 
 /// <summary>
 /// Grades the photos of the flats that have no grade yet and saves the grade of each flat.

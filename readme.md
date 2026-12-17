@@ -7,7 +7,7 @@ model and serves them through an API. The web frontend is
 ## How it works
 
 1. `CrawlingHost` reads new and changed listings.
-2. `RecognitionHost` grades the photos of each flat from 1 (rough finish) to 6 (design project) and makes the flat
+2. `WorkerHost` grades the photos of each flat from 1 (rough finish) to 6 (design project) and makes the flat
    visible. Flats the seller lists as unfinished stay without a grade.
 3. `ApiHost` returns flats with search, district, metro, room, price and grade filters, and compares each price with
    similar flats.
@@ -19,9 +19,8 @@ All project names start with `Laraue.Apps.RealEstate.`.
 | Host | Purpose |
 |---|---|
 | `ApiHost` | REST API |
-| `CrawlingHost` | Crawler |
-| `RecognitionHost` | Photo grading |
-| `WorkerHost` | Removes unavailable listings and ones without photos, sends advertisements to Telegram if set up |
+| `CrawlingHost` | The ss.ge crawler; every crawler gets its own host |
+| `WorkerHost` | Photo grading, removes unavailable listings and ones without photos, sends advertisements to Telegram if set up |
 | `TelegramHost` | Telegram bot |
 
 ## Local run
@@ -31,7 +30,7 @@ Requirements:
 - .NET 10 SDK.
 - PostgreSQL 15 or newer. Hosts use `localhost:5432`, database `real_estate`, user and password `postgres`; override with
   `ConnectionStrings__Postgre`. Migrations apply on start.
-- The model file for `RecognitionHost`, `renovation.onnx` (88 MB, ONNX). It isn't in the repository. Set its location
+- The model file for `WorkerHost`, `renovation.onnx` (88 MB, ONNX). It isn't in the repository. Set its location
   with `Recognition__ModelPath`. It runs on CPU.
 
 ```bash
@@ -39,14 +38,15 @@ dotnet run --project src/Laraue.Apps.RealEstate.CrawlingHost
 ```
 
 ```bash
-Recognition__ModelPath=/path/to/renovation.onnx dotnet run --project src/Laraue.Apps.RealEstate.RecognitionHost
+Recognition__ModelPath=/path/to/renovation.onnx dotnet run --project src/Laraue.Apps.RealEstate.WorkerHost
 ```
 
 ```bash
 dotnet run --project src/Laraue.Apps.RealEstate.ApiHost
 ```
 
-The Telegram hosts also need `Telegram__Token`, and `WorkerHost` a `Telegram__ChatId` to send advertisements.
+`TelegramHost` needs `Telegram__Token`. `WorkerHost` sends advertisements only when `Telegram__Token` and
+`Telegram__ChatId` are set.
 
 ## Tests
 

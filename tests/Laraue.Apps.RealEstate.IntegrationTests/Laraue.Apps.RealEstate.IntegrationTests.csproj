@@ -17,7 +17,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.RecognitionHost\Laraue.Apps.RealEstate.RecognitionHost.csproj" />
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Crawling.AppServices\Laraue.Apps.RealEstate.Crawling.AppServices.csproj" />
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Prediction.AppServices\Laraue.Apps.RealEstate.Prediction.AppServices.csproj" />
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.WorkerHost\Laraue.Apps.RealEstate.WorkerHost.csproj" />

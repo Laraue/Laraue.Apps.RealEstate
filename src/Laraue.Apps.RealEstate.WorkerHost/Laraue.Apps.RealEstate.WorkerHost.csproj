@@ -1,12 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- the server has little memory, and these hosts have no load to spread over cores -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
     <PackageReference Include="Laraue.Crawling.Crawler.EfCore" Version="$(LaraueCrawlingVersion)" />
+    <PackageReference Include="Laraue.Core.Extensions.Hosting" Version="$(LaraueHostingVersion)" />
   </ItemGroup>
   
   <ItemGroup>
     <ProjectReference Include="..\Laraue.Apps.RealEstate.DataAccess\Laraue.Apps.RealEstate.DataAccess.csproj" />
+    <ProjectReference Include="..\Laraue.Apps.RealEstate.Prediction.AppServices\Laraue.Apps.RealEstate.Prediction.AppServices.csproj" />
     <ProjectReference Include="..\Laraue.Apps.RealEstate.Telegram.AppServices\Laraue.Apps.RealEstate.Telegram.AppServices.csproj" />
   </ItemGroup>
 

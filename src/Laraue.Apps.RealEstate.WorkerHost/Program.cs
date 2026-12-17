@@ -2,6 +2,7 @@ using Laraue.Apps.RealEstate.AppServices.Services;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Apps.RealEstate.DataAccess.Storage;
+using Laraue.Apps.RealEstate.Prediction.AppServices;
 using Laraue.Apps.RealEstate.Telegram.AppServices;
 using Laraue.Apps.RealEstate.WorkerHost.Jobs;
 using Laraue.Core.DataAccess.Linq2DB.Extensions;
@@ -49,6 +50,26 @@ if (builder.Configuration.GetSection("Telegram").GetChildren().Any())
 services.AddScoped<IAdvertisementService, AdvertisementService>();
         
 services.AddScoped<IPublicAdvertisementsPicker, PublicAdvertisementsPicker>();
+
+// Configure recognition
+// a missing delay would be zero and the photos would be downloaded without pauses
+services.AddOptions<RecognitionOptions>()
+    .Bind(builder.Configuration.GetRequiredSection("Recognition"))
+    .Validate(
+        o => !string.IsNullOrEmpty(o.ModelPath)
+            && !string.IsNullOrEmpty(o.UserAgent)
+            && o.Threads > 0
+            && o.RequestDelay > TimeSpan.Zero,
+        "Every setting of Recognition is required")
+    .ValidateOnStart();
+services.AddSingleton<IPhotoRecognizer, PhotoRecognizer>();
+services.AddHttpClient<RecognizeFlatsJob>((serviceProvider, client) =>
+{
+    var options = serviceProvider.GetRequiredService<IOptions<RecognitionOptions>>().Value;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+services.AddBackgroundJob<RecognizeFlatsJob, EmptyJobData>("RecognizeFlatsJob");
 
 services.AddBackgroundJob<CleanUnavailableLinksJob, EmptyJobData>("CleanUnavailableLinksJob");
 services.AddHttpClient<CleanUnavailableLinksJob>();

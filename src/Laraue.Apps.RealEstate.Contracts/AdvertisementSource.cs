@@ -1,4 +1,4 @@
-﻿namespace Laraue.Apps.RealEstate.Contracts;
+namespace Laraue.Apps.RealEstate.Contracts;
 
 /// <summary>
 /// Where the advertisement was taken from.
@@ -6,12 +6,7 @@
 public enum AdvertisementSource
 {
     /// <summary>
-    /// Cian.
+    /// home.ss.ge, Georgia.
     /// </summary>
-    Cian,
-    
-    /// <summary>
-    /// Avito
-    /// </summary>
-    Avito,
+    SsGe,
 }

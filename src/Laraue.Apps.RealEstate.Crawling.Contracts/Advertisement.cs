@@ -1,71 +1,70 @@
-﻿using Laraue.Crawling.Abstractions;
+using Laraue.Apps.RealEstate.Contracts;
 
 namespace Laraue.Apps.RealEstate.Crawling.Contracts;
 
 /// <summary>
-/// The model that was parsed.
+/// An advertisement parsed from a source.
 /// </summary>
-public sealed class Advertisement : ICrawlingModel
+public sealed record Advertisement
 {
     /// <summary>
-    /// Advertisement identifier.
+    /// Identifier of the advertisement on the source.
     /// </summary>
-    public string Id { get; init; } = string.Empty;
+    public required string Id { get; init; }
 
     /// <summary>
-    /// Link to the advertisement.
+    /// Link to the advertisement, relative to the source.
     /// </summary>
-    public string Link { get; init; } = string.Empty;
+    public required string Link { get; init; }
 
     /// <summary>
-    /// Advertisement total price.
+    /// Price in USD.
     /// </summary>
-    public long TotalPrice { get; init; }
+    public required decimal TotalPrice { get; init; }
 
     /// <summary>
-    /// Rooms count or null if was not found.
+    /// Price as listed, in <see cref="Currency"/>.
     /// </summary>
+    public required decimal ListedPrice { get; init; }
+
+    public required Currency Currency { get; init; }
+
     public int RoomsCount { get; init; }
 
     /// <summary>
     /// The apartments square, m2.
     /// </summary>
-    public decimal Square { get; init; }
+    public required decimal Square { get; init; }
 
-    /// <summary>
-    /// The floor number.
-    /// </summary>
     public int FloorNumber { get; init; }
-    
-    /// <summary>
-    /// Total floors number in the building.
-    /// </summary>
+
     public int TotalFloorsNumber { get; init; }
-    
-    /// <summary>
-    /// Advertisement description.
-    /// </summary>
+
     public string? ShortDescription { get; init; }
 
-    /// <summary>
-    /// When the advertisement was updated last time.
-    /// </summary>
-    public DateTime? UpdatedAt { get; init; }
+    public required DateTime UpdatedAt { get; init; }
 
-    /// <summary>
-    /// Image links related to this advertisement.
-    /// </summary>
+    public DateTime? PublishedAt { get; init; }
+
     public string[] ImageLinks { get; init; } = [];
 
-    /// <summary>
-    /// The flat type.
-    /// </summary>
     public FlatType FlatType { get; init; }
 
-    public TransportStop[]? TransportStops { get; init; }
+    public TransportStop[] TransportStops { get; init; } = [];
 
-    /// <summary>
-    /// The flat address.
-    /// </summary>
-    public FlatAddress? FlatAddress { get; init; }
+    public string? District { get; init; }
+
+    public string? Subdistrict { get; init; }
+
+    public string? Street { get; init; }
+
+    public string? HouseNumber { get; init; }
+
+    public double? Latitude { get; init; }
+
+    public double? Longitude { get; init; }
+
+    public string? Condition { get; init; }
+
+    public string? BuildingStatus { get; init; }
 }

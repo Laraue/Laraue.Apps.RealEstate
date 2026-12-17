@@ -1,4 +1,4 @@
-﻿using Laraue.Apps.RealEstate.AppServices.Services;
+using Laraue.Apps.RealEstate.AppServices.Services;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess.Models;
 using Laraue.Apps.RealEstate.DataAccess.Storage;
@@ -22,16 +22,12 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
             UpdatedAt = new DateTime(2022, 01, 01, 0, 0, 1, DateTimeKind.Utc),
             TotalPrice = 500_000,
             SourceId = "12",
+            CityId = 1,
             FloorNumber = 1,
             RoomsCount = 2,
             Square = 30,
             TotalFloorsNumber = 5,
             RenovationRating = 5,
-            TransportStops = new List<AdvertisementTransportStop>
-            {
-                new () { DistanceType = DistanceType.Foot, DistanceInMinutes = 6, TransportStopId = 3 },
-                new () { DistanceType = DistanceType.Foot, DistanceInMinutes = 10, TransportStopId = 2 },
-            },
             ReadyAt = new DateTime(2022, 01, 01, 0, 0, 1, DateTimeKind.Utc),
         });
         
@@ -40,16 +36,12 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
             UpdatedAt = new DateTime(2022, 01, 02, 0, 0, 1, DateTimeKind.Utc),
             TotalPrice = 600_000,
             SourceId = "13",
+            CityId = 1,
             FloorNumber = 3,
             RoomsCount = 2,
             Square = 35,
             TotalFloorsNumber = 5,
             RenovationRating = 6,
-            TransportStops = new List<AdvertisementTransportStop>
-            {
-                new () { DistanceType = DistanceType.Foot, DistanceInMinutes = 12, TransportStopId = 3 },
-                new () { DistanceType = DistanceType.Foot, DistanceInMinutes = 13, TransportStopId = 2 },
-            },
             ReadyAt = new DateTime(2022, 01, 01, 0, 0, 1, DateTimeKind.Utc),
         });
 

@@ -1,4 +1,5 @@
-﻿using Laraue.Apps.RealEstate.Contracts;
+﻿using System.ComponentModel.DataAnnotations;
+using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.Crawling.Contracts;
 
 namespace Laraue.Apps.RealEstate.DataAccess.Models;
@@ -23,7 +24,53 @@ public sealed class Advertisement
 
     public string? ShortDescription { get; set; }
     
+    /// <summary>
+    /// Price in USD, the currency all listings are compared in.
+    /// </summary>
     public decimal TotalPrice { get; set; }
+
+    /// <summary>
+    /// Price as the seller listed it, in <see cref="Currency"/>.
+    /// </summary>
+    public decimal ListedPrice { get; set; }
+
+    public Currency Currency { get; set; }
+
+    public long CityId { get; set; }
+    public City? City { get; set; }
+
+    [MaxLength(200)]
+    public string? District { get; set; }
+
+    [MaxLength(200)]
+    public string? Subdistrict { get; set; }
+
+    /// <summary>
+    /// Street name, also set when the house number is unknown and there is no <see cref="House"/>.
+    /// </summary>
+    [MaxLength(500)]
+    public string? Street { get; set; }
+
+    public double? Latitude { get; set; }
+
+    public double? Longitude { get; set; }
+
+    /// <summary>
+    /// Condition stated by the seller, e.g. "Newly renovated".
+    /// </summary>
+    [MaxLength(100)]
+    public string? Condition { get; set; }
+
+    /// <summary>
+    /// Building status stated by the seller, e.g. "New building".
+    /// </summary>
+    [MaxLength(100)]
+    public string? BuildingStatus { get; set; }
+
+    /// <summary>
+    /// Date when the advertisement was first published on the site.
+    /// </summary>
+    public DateTime? PublishedAt { get; set; }
 
     public decimal SquareMeterPrice
     {

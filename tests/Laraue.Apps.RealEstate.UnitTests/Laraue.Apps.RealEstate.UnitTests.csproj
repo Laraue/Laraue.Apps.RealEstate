@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
         <PackageReference Include="coverlet.collector" Version="6.0.2"/>
@@ -17,10 +17,10 @@
     </ItemGroup>
 
     <ItemGroup>
-      <None Update="html\cian.html">
+      <None Update="html\ssge-list.html">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
-      <None Update="html\avito.html">
+      <None Update="html\ssge-flat.html">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
     </ItemGroup>

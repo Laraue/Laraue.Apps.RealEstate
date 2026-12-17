@@ -1,0 +1,217 @@
+using Laraue.Apps.RealEstate.Contracts;
+using Laraue.Apps.RealEstate.Crawling.Contracts;
+using Laraue.Apps.RealEstate.DataAccess;
+using Laraue.Apps.RealEstate.DataAccess.Models;
+using Laraue.Core.DateTime.Services.Abstractions;
+using Laraue.Core.Extensions.Hosting;
+using Laraue.Crawling.Crawler;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Advertisement = Laraue.Apps.RealEstate.Crawling.Contracts.Advertisement;
+
+namespace Laraue.Apps.RealEstate.Crawling.AppServices.SsGe;
+
+/// <summary>
+/// What one list page gave.
+/// </summary>
+public sealed record SsGeListPage
+{
+    public required int FlatsOnPage { get; init; }
+
+    /// <summary>
+    /// The new and changed flats, read from their own pages.
+    /// </summary>
+    public required Advertisement[] Advertisements { get; init; }
+}
+
+public sealed class SsGeCrawlerJob(
+    ILogger<SsGeCrawlerJob> logger,
+    IOptions<SsGeCrawlerOptions> options,
+    IDateTimeProvider dateTimeProvider,
+    AdvertisementsDbContext dbContext,
+    IAdvertisementProcessor processor,
+    ISsGeClient client)
+    : BaseCrawlerJob<SsGeListPage, int, State>(logger)
+{
+    private const AdvertisementSource Source = AdvertisementSource.SsGe;
+
+    private readonly SsGeCrawlerOptions _options = options.Value;
+
+    protected override Task<int> GetNextLinkAsync(JobState<State> state, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(state.JobData.LastPage);
+    }
+
+    protected override async Task<SsGeListPage> ParseLinkAsync(
+        int page,
+        JobState<State> state,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var items = SsGePageParser.ParseList(await client.GetListPageAsync(page, cancellationToken));
+            var changed = await GetNewOrChangedAsync(items, cancellationToken);
+
+            var advertisements = new List<Advertisement>();
+            foreach (var item in changed)
+            {
+                var html = await client.GetFlatPageAsync(item.Link, cancellationToken);
+
+                try
+                {
+                    if (html is not null && SsGePageParser.ParseDetail(html, item) is { } advertisement)
+                    {
+                        advertisements.Add(advertisement);
+                    }
+                }
+                catch (Exception e) when (e is FormatException or KeyNotFoundException
+                    or InvalidOperationException or System.Text.Json.JsonException)
+                {
+                    logger.LogWarning(e, "Flat {Link} can't be read, skipped", item.Link);
+                }
+            }
+
+            return new SsGeListPage { FlatsOnPage = items.Length, Advertisements = advertisements.ToArray() };
+        }
+        catch (SiteRefusedException e)
+        {
+            // the same page is tried again after a long pause
+            throw new CrawlerHasBeenDetectedException(
+                e.Message,
+                () => Task.Delay(_options.PauseWhenBlocked, cancellationToken));
+        }
+        // an exception that leaves the job stops the whole host
+        catch (Exception e) when (e is FormatException or KeyNotFoundException or System.Text.Json.JsonException)
+        {
+            logger.LogError(e, "List page {Page} can't be read, has the site changed?", page);
+
+            throw new CrawlerHasBeenDetectedException(
+                e.Message,
+                () => Task.Delay(_options.PauseWhenBlocked, cancellationToken));
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException
+            && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(e, "Page {Page} was not received", page);
+
+            throw new CrawlerHasBeenDetectedException(
+                e.Message,
+                () => Task.Delay(TimeSpan.FromMinutes(1), cancellationToken));
+        }
+    }
+
+    private async Task<SsGeListItem[]> GetNewOrChangedAsync(
+        SsGeListItem[] items,
+        CancellationToken cancellationToken)
+    {
+        var usable = items.Where(x => x.ListedPrice > 0 && x.Square > 0).ToArray();
+        var ids = usable.Select(x => x.Id).ToArray();
+
+        var known = await dbContext.Advertisements
+            .AsNoTracking()
+            .Where(x => x.SourceType == Source && ids.Contains(x.SourceId))
+            .Select(x => new { x.SourceId, x.ListedPrice, x.Currency, x.Square, x.FloorNumber })
+            .ToDictionaryAsync(x => x.SourceId, cancellationToken);
+
+        var unchanged = new List<string>();
+        var changed = new List<SsGeListItem>();
+        foreach (var item in usable)
+        {
+            if (known.TryGetValue(item.Id, out var saved)
+                && saved.ListedPrice == item.ListedPrice
+                && saved.Currency == item.Currency
+                && saved.Square == item.Square
+                && saved.FloorNumber == item.FloorNumber)
+            {
+                unchanged.Add(item.Id);
+            }
+            else
+            {
+                changed.Add(item);
+            }
+        }
+
+        // remember that these are still listed
+        var now = dateTimeProvider.UtcNow;
+        await dbContext.Advertisements
+            .Where(x => x.SourceType == Source && unchanged.Contains(x.SourceId))
+            .ExecuteUpdateAsync(x => x.SetProperty(a => a.CrawledAt, now), cancellationToken);
+
+        return changed.ToArray();
+    }
+
+    protected override async Task AfterLinkParsedAsync(
+        int page,
+        SsGeListPage model,
+        JobState<State> state,
+        CancellationToken cancellationToken = default)
+    {
+        if (model.FlatsOnPage == 0)
+        {
+            throw new SessionInterruptedException($"Page {page} has no flats");
+        }
+
+        var saved = await processor.ProcessAsync(model.Advertisements, Source, _options.CityId, cancellationToken);
+        logger.LogInformation("Page {Page}: saved {Count} of {Total} flats", page, saved.Length, model.FlatsOnPage);
+
+        state.JobData.UpdatedAdvertisements.UnionWith(saved);
+        state.JobData.UnchangedPages = saved.Length == 0 ? state.JobData.UnchangedPages + 1 : 0;
+        state.JobData.LastPage++;
+        await UpdateStateAsync(state, cancellationToken);
+
+        if (state.JobData.UnchangedPages >= _options.StopAfterUnchangedPages)
+        {
+            throw new SessionInterruptedException("Nothing new on the last pages");
+        }
+
+        if (page >= _options.MaxPagesPerSession)
+        {
+            throw new SessionInterruptedException("The page limit of a session is reached");
+        }
+    }
+
+    protected override TimeSpan GetTimeToWait()
+    {
+        return _options.TimeBetweenSessions;
+    }
+
+    protected override Task OnSessionStartAsync(JobState<State> state, CancellationToken cancellationToken = default)
+    {
+        // a session continues after a restart
+        if (state.JobData.FinishedAt is null && state.JobData.StartedAt is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        state.JobData.StartedAt = dateTimeProvider.UtcNow;
+        state.JobData.FinishedAt = null;
+        state.JobData.UpdatedAdvertisements = new HashSet<long>();
+        state.JobData.UnchangedPages = 0;
+        state.JobData.LastPage = 1;
+
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnSessionFinishAsync(
+        JobState<State> state,
+        CancellationToken cancellationToken = default)
+    {
+        state.JobData.FinishedAt = dateTimeProvider.UtcNow;
+
+        dbContext.ChangeTracker.Clear();
+        dbContext.CrawlingSessions.Add(new CrawlingSession
+        {
+            StartedAt = state.JobData.StartedAt.GetValueOrDefault(),
+            FinishedAt = state.JobData.FinishedAt.GetValueOrDefault(),
+            AdvertisementSource = Source,
+            AffectedAdvertisements = state.JobData.UpdatedAdvertisements
+                .Select(x => new CrawlingSessionAdvertisement { AdvertisementId = x })
+                .ToList(),
+        });
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("The session saved {Count} flats", state.JobData.UpdatedAdvertisements.Count);
+    }
+}

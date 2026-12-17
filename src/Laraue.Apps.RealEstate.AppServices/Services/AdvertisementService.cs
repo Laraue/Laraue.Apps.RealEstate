@@ -54,9 +54,9 @@ public sealed class AdvertisementService : IAdvertisementService
             FirstTimeCrawledAt = x.FirstTimeCrawledAt,
             CrawledAt = x.CrawledAt,
             HouseNumber = x.House!.Number,
-            CityName = x.House!.Street.City.Name,
+            CityName = x.City!.Name,
             HouseId = x.HouseId,
-            Address = x.House.Street.Name,
+            Address = x.Street,
             Images = x.LinkedImages
                 .Select(y => new AdvertisementImageDto
                 {
@@ -97,7 +97,7 @@ public sealed class AdvertisementService : IAdvertisementService
 
         if (filter.CityId is not null)
         {
-            query = query.Where(x => x.House!.Street.CityId == filter.CityId);
+            query = query.Where(x => x.CityId == filter.CityId);
         }
 
         if (filter.MinPrice is not null)

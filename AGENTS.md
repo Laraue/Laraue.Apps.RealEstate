@@ -34,8 +34,10 @@ answers the server with a Cloudflare challenge. Other background jobs go to `Wor
 
 ## Deploy
 
-- **A merge into `main` deploys `ApiHost`, `WorkerHost` and `CrawlingHost` to production**, each by its own workflow and
-  each waiting for approval in its GitHub environment. `TelegramHost` has no workflow yet.
+- **A merge into `main` deploys `ApiHost`, `WorkerHost` and `CrawlingHost` to production** with one workflow,
+  `.github/workflows/dotnet.yml`: it builds and tests once, then a deploy matrix runs the three hosts one after another
+  (`max-parallel: 1`, the server is small), each waiting for approval in its own GitHub environment. A new host is a new
+  matrix entry and an artifact. `TelegramHost` has no deploy yet.
 - Runtime settings such as GC mode and memory limits are set in the infra repo (`Laraue.Apps.Infra`), not in projects.
 - CI builds the host and skips tests marked `[IntegrationTest]`. A green check doesn't mean the other hosts were
   tested: run `dotnet test` locally.

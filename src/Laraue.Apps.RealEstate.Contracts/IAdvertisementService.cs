@@ -13,12 +13,16 @@ public interface IAdvertisementService
         CancellationToken cancellationToken = default);
     
     /// <summary>
-    /// Get a single advertisement by the specified criteria.
+    /// Find a flat by id and tell a removed flat from one that never was there.
     /// </summary>
-    /// <param name="request"></param>
-    /// <returns></returns>
-    Task<AdvertisementDto?> GetAdvertisementByIdAsync(
-        AdvertisementByIdRequest request);
+    Task<AdvertisementLookup> FindAdvertisementAsync(
+        long id,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Get every flat that is shown, to list their pages in a sitemap. Ordered by id.
+    /// </summary>
+    Task<IList<AdvertisementSitemapItemDto>> GetSitemapAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get districts and subdistricts that have flats.

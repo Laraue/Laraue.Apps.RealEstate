@@ -163,4 +163,87 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
             ReadyAt = date,
         };
     }
+
+    [Fact]
+    public async Task FindAdvertisement_ShownFlat_IsFoundAsync()
+    {
+        var id = await AddAsync("20", readyAt: Ready, deletedAt: null);
+
+        var result = await _service.FindAdvertisementAsync(id);
+
+        Assert.Equal(AdvertisementLookupStatus.Found, result.Status);
+        Assert.Equal(id, result.Advertisement?.Id);
+    }
+
+    [Fact]
+    public async Task FindAdvertisement_RemovedFlat_IsGoneAsync()
+    {
+        var id = await AddAsync("21", readyAt: Ready, deletedAt: Ready.AddDays(1));
+
+        var result = await _service.FindAdvertisementAsync(id);
+
+        Assert.Equal(AdvertisementLookupStatus.Gone, result.Status);
+        Assert.Null(result.Advertisement);
+    }
+
+    [Fact]
+    public async Task FindAdvertisement_FlatNotGradedYet_IsNotFoundAsync()
+    {
+        var id = await AddAsync("22", readyAt: null, deletedAt: null);
+
+        var result = await _service.FindAdvertisementAsync(id);
+
+        Assert.Equal(AdvertisementLookupStatus.NotFound, result.Status);
+    }
+
+    [Fact]
+    public async Task FindAdvertisement_UnknownId_IsNotFoundAsync()
+    {
+        var result = await _service.FindAdvertisementAsync(long.MaxValue);
+
+        Assert.Equal(AdvertisementLookupStatus.NotFound, result.Status);
+        Assert.Null(result.Advertisement);
+    }
+
+    [Fact]
+    public async Task Sitemap_ListsShownFlatsOnly_InIdOrderAsync()
+    {
+        var removed = await AddAsync("30", readyAt: Ready, deletedAt: Ready.AddDays(1));
+        var notReady = await AddAsync("31", readyAt: null, deletedAt: null);
+        var shown = await AddAsync("32", readyAt: Ready, deletedAt: null, district: "Vake", square: 64.46m);
+
+        var result = await _service.GetSitemapAsync();
+
+        Assert.DoesNotContain(result, x => x.Id == removed || x.Id == notReady);
+        Assert.Equal(result.Select(x => x.Id).Order().ToArray(), result.Select(x => x.Id).ToArray());
+        var item = Assert.Single(result, x => x.Id == shown);
+        Assert.Equal("Vake", item.District);
+        Assert.Equal(64.5m, item.Square);
+        Assert.Equal(3, result.Count);
+    }
+
+    private static readonly DateTime Ready = new(2022, 01, 05, 0, 0, 0, DateTimeKind.Utc);
+
+    private async Task<long> AddAsync(
+        string sourceId,
+        DateTime? readyAt,
+        DateTime? deletedAt,
+        string? district = null,
+        decimal square = 40)
+    {
+        var advertisement = new Advertisement
+        {
+            UpdatedAt = Ready,
+            SourceId = sourceId,
+            CityId = 1,
+            Square = square,
+            District = district,
+            ReadyAt = readyAt,
+            DeletedAt = deletedAt,
+        };
+        DbContext.Advertisements.Add(advertisement);
+        await DbContext.SaveChangesAsync();
+
+        return advertisement.Id;
+    }
 }

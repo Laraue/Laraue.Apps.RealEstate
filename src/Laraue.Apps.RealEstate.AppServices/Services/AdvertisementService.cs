@@ -211,14 +211,43 @@ public sealed class AdvertisementService : IAdvertisementService
         return result;
     }
     
-    public async Task<AdvertisementDto?> GetAdvertisementByIdAsync(
-        AdvertisementByIdRequest request)
+    public async Task<AdvertisementLookup> FindAdvertisementAsync(
+        long id,
+        CancellationToken cancellationToken = default)
+    {
+        var advertisement = await _dbContext.Advertisements
+            .AsNoTracking()
+            .Where(x => x.Id == id && x.ReadyAt != null && x.DeletedAt == null)
+            .Select(AdvertisementProjection)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (advertisement is not null)
+        {
+            return new AdvertisementLookup(AdvertisementLookupStatus.Found, advertisement);
+        }
+
+        var isRemoved = await _dbContext.Advertisements
+            .AnyAsync(x => x.Id == id && x.ReadyAt != null && x.DeletedAt != null, cancellationToken);
+
+        return new AdvertisementLookup(
+            isRemoved ? AdvertisementLookupStatus.Gone : AdvertisementLookupStatus.NotFound,
+            null);
+    }
+
+    public async Task<IList<AdvertisementSitemapItemDto>> GetSitemapAsync(
+        CancellationToken cancellationToken = default)
     {
         return await _dbContext.Advertisements
             .AsNoTracking()
-            .Where(x => x.Id == request.Id)
-            .Select(AdvertisementProjection)
-            .SingleOrDefaultAsync();
+            .Where(x => x.ReadyAt != null && x.DeletedAt == null)
+            .OrderBy(x => x.Id)
+            .Select(x => new AdvertisementSitemapItemDto(
+                x.Id,
+                x.RoomsCount,
+                Math.Round(x.Square, 1),
+                x.District,
+                x.UpdatedAt))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IList<AreaDto>> GetAreasAsync(CancellationToken cancellationToken = default)

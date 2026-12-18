@@ -4,7 +4,7 @@ Conventions and gotchas for AI agents in this repo that aren't obvious from the 
 
 ## What this project is
 
-Collects flats for sale in Tbilisi from home.ss.ge, grades their renovation from the photos with a local model, and
+Collects flats for sale in Tbilisi from tbilisi-rent.ge (and home.ss.ge, off in production), grades their renovation from the photos with a local model, and
 serves them through an API to the separate frontend (`laraue-apartments`) and to a Telegram bot.
 
 Flow: crawler saves a flat → `WorkerHost` grades it and sets `PredictedAt` and `ReadyAt` → API and bot show it.
@@ -15,13 +15,14 @@ Solution: `Laraue.Apps.RealEstate.sln`. Projects are named `Laraue.Apps.RealEsta
 
 - `DataAccess` - EF Core `AdvertisementsDbContext`, entities, migrations. `Contracts` - DTOs and enums.
 - `AppServices` - reading flats: filters, search, price comparison. `ApiHost` - REST host over it.
-- `Crawling.Contracts`, `Crawling.AppServices` (`SsGe/`), `CrawlingHost` - the crawler.
+- `Crawling.Contracts`, `Crawling.AppServices` (`TbilisiRent/`, `SsGe/`), `CrawlingHost` - the crawlers.
 - `Prediction.AppServices` (model, photo resize, flat rating).
 - `WorkerHost` - grades new flats, removes unavailable listings and ones without photos, sends Telegram advertisements.
 - `Telegram.AppServices`, `TelegramHost` - the bot.
 
-**One host per crawler**: a new source gets its own crawling host, deployed and stopped on its own. Other background
-jobs go to `WorkerHost`.
+**One crawling host for all crawlers**: a new source is a new job in `CrawlingHost`, turned on by `Crawlers:<Name>:Enabled`
+in its section (a disabled crawler isn't registered and its options aren't checked). `SsGe` is off by default: its site
+answers the server with a Cloudflare challenge. Other background jobs go to `WorkerHost`.
 
 ## Workflow
 
@@ -69,6 +70,9 @@ jobs go to `WorkerHost`.
   the user agent.
 - Never read or store seller names and phones. Phones are masked in descriptions.
 - A test page in `tests/.../html` must hold made-up data only: the repository is public.
+- tbilisi-rent.ge: find flats in `sitemap.xml` (the list feed `/webapp/` is disallowed by its robots.txt), read
+  `/details?id=N`; the data is the `preload-data` JSON. It answers 429 to more than about one request per 9 seconds, keep
+  `RequestDelay` at 10 s. Prices have no currency, USD is assumed.
 - ss.ge data is in the `__NEXT_DATA__` JSON. Coordinates are often missing, and house number `"0"` means none.
 
 ## Grading

@@ -25,7 +25,7 @@ services.AddScoped<IJobsDbContext>(sp => sp.GetRequiredService<AdvertisementsDbC
 services.AddLinq2Db();
 
 // Configure crawlers
-services.AddSsGeCrawler(builder.Configuration);
+services.AddCrawlers(builder.Configuration);
 
 services.AddControllers();
 services.AddHealthChecks();

@@ -7,7 +7,7 @@ Conventions and gotchas for AI agents in this repo that aren't obvious from the 
 Collects flats for sale in Tbilisi from home.ss.ge, grades their renovation from the photos with a local model, and
 serves them through an API to the separate frontend (`laraue-apartments`) and to a Telegram bot.
 
-Flow: crawler saves a flat → `RecognitionHost` grades it and sets `PredictedAt` and `ReadyAt` → API and bot show it.
+Flow: crawler saves a flat → `WorkerHost` grades it and sets `PredictedAt` and `ReadyAt` → API and bot show it.
 
 ## Project layout
 
@@ -16,9 +16,12 @@ Solution: `Laraue.Apps.RealEstate.sln`. Projects are named `Laraue.Apps.RealEsta
 - `DataAccess` - EF Core `AdvertisementsDbContext`, entities, migrations. `Contracts` - DTOs and enums.
 - `AppServices` - reading flats: filters, search, price comparison. `ApiHost` - REST host over it.
 - `Crawling.Contracts`, `Crawling.AppServices` (`SsGe/`), `CrawlingHost` - the crawler.
-- `Prediction.AppServices` (model, photo resize, flat rating), `RecognitionHost` - grading.
-- `WorkerHost` - removes unavailable listings and ones without photos, sends Telegram advertisements.
+- `Prediction.AppServices` (model, photo resize, flat rating).
+- `WorkerHost` - grades new flats, removes unavailable listings and ones without photos, sends Telegram advertisements.
 - `Telegram.AppServices`, `TelegramHost` - the bot.
+
+**One host per crawler**: a new source gets its own crawling host, deployed and stopped on its own. Other background
+jobs go to `WorkerHost`.
 
 ## Workflow
 

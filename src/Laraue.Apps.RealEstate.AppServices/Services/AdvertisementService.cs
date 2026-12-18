@@ -32,6 +32,7 @@ public sealed class AdvertisementService : IAdvertisementService
             RoomsCount = x.RoomsCount,
             SourceId = x.SourceId,
             SourceType = x.SourceType,
+            SourceName = x.SourceType.GetDisplayName(),
             RenovationRating = x.RenovationRating,
             RatingConfidence = x.RatingConfidence,
             IsDesign = x.IsDesign,

@@ -8,6 +8,11 @@ public sealed record AdvertisementDto
     
     public required AdvertisementSource SourceType { get; init; }
 
+    /// <summary>
+    /// The name of the site the flat was found on, to show it as is.
+    /// </summary>
+    public required string SourceName { get; init; }
+
     public required string Link { get; init; }
 
     public required decimal Square { get; init; }

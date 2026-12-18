@@ -21,6 +21,8 @@ public sealed record FlatRating(decimal? Grade, RatingConfidence Confidence, boo
     public static bool IsUnfinished(string? condition, string? buildingStatus)
     {
         return condition?.EndsWith("frame", StringComparison.OrdinalIgnoreCase) == true
+            // tbilisi-rent.ge: "Зеленый каркас", "Черный каркас"
+            || condition?.EndsWith("каркас", StringComparison.OrdinalIgnoreCase) == true
             || string.Equals(condition, "Under renovation", StringComparison.OrdinalIgnoreCase)
             || string.Equals(buildingStatus, "Under construction", StringComparison.OrdinalIgnoreCase);
     }

@@ -19,8 +19,14 @@ public interface ISsGeClient
 /// <summary>
 /// The site refused to answer; asking again right away is not allowed.
 /// </summary>
-public sealed class SiteRefusedException(HttpStatusCode status)
-    : Exception($"The site answered {(int)status}");
+public sealed class SiteRefusedException(HttpStatusCode status, TimeSpan? retryAfter = null)
+    : Exception($"The site answered {(int)status}")
+{
+    /// <summary>
+    /// How long the site asked to wait, when it said so.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; } = retryAfter;
+}
 
 /// <summary>
 /// Sends one request at a time, with a pause between them. Register as a singleton.

@@ -9,4 +9,9 @@ public enum AdvertisementSource
     /// home.ss.ge, Georgia.
     /// </summary>
     SsGe,
+
+    /// <summary>
+    /// tbilisi-rent.ge, Georgia.
+    /// </summary>
+    TbilisiRent,
 }

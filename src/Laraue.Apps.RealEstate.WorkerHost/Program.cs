@@ -77,12 +77,14 @@ services.AddHttpClient<CleanUnavailableLinksJob>();
 services.AddBackgroundJob<ArchiveAdvertisementsWithoutImagesJob, EmptyJobData>("ArchiveAdvertisementsWithoutImagesJob");
 
 services.AddControllers();
+services.AddHealthChecks();
 
 // Build the app
 var app = builder.Build();
 
 app.Services.UseLinq2Db();
 app.MapControllers();
+app.MapHealthChecks("/_health");
 
 using var scope = app.Services.CreateScope();
 var dbContext = scope.ServiceProvider.GetRequiredService<AdvertisementsDbContext>();

@@ -33,8 +33,10 @@ jobs go to `WorkerHost`.
 
 ## Deploy
 
-- **A merge into `main` deploys `ApiHost` to production.** Only `ApiHost` has a workflow; the other hosts have none yet.
-- CI builds `ApiHost` and skips tests marked `[IntegrationTest]`. A green check doesn't mean the other hosts were
+- **A merge into `main` deploys `ApiHost`, `WorkerHost` and `CrawlingHost` to production**, each by its own workflow and
+  each waiting for approval in its GitHub environment. `TelegramHost` has no workflow yet.
+- Runtime settings such as GC mode and memory limits are set in the infra repo (`Laraue.Apps.Infra`), not in projects.
+- CI builds the host and skips tests marked `[IntegrationTest]`. A green check doesn't mean the other hosts were
   tested: run `dotnet test` locally.
 - Don't SSH to the server: read logs and metrics in Grafana/Loki/Prometheus, the owner runs server commands. Show any
   production script or query, read-only ones too, and wait for a yes.

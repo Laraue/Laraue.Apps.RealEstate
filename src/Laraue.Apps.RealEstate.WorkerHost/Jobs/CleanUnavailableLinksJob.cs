@@ -13,6 +13,7 @@ public class CleanUnavailableLinksJob(
     AdvertisementsDbContext dbContext,
     IDateTimeProvider dateTimeProvider,
     HttpClient client,
+    WorkerMetrics metrics,
     ILogger<CleanUnavailableLinksJob> logger)
     : BaseJob
 {
@@ -102,6 +103,8 @@ public class CleanUnavailableLinksJob(
                     .SetProperty(x => x.LastAvailableAt, dateTimeProvider.UtcNow),
                     stoppingToken);
             
+            metrics.PhotosChecked(imagesToCheck.Length);
+            metrics.PhotosRemoved(removedCount);
             logger.LogInformation(
                 "Clean images cycle finished, updated ({UpdatedCount}), deleted: ({DeletedCount}) for {Time}",
                 updatedCount,

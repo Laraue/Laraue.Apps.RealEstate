@@ -18,6 +18,7 @@ public sealed class RecognizeFlatsJob(
     HttpClient client,
     IOptions<RecognitionOptions> options,
     IDateTimeProvider dateTimeProvider,
+    WorkerMetrics metrics,
     ILogger<RecognizeFlatsJob> logger)
     : BaseJob
 {
@@ -52,7 +53,7 @@ public sealed class RecognizeFlatsJob(
 
             if (FlatRating.IsUnfinished(flat.Condition, flat.BuildingStatus))
             {
-                await SaveRatingAsync(flat, FlatRating.Unknown, stoppingToken);
+                await SaveRatingAsync(flat, FlatRating.Unknown, FlatResult.Unfinished, stoppingToken);
                 continue;
             }
 
@@ -65,9 +66,11 @@ public sealed class RecognizeFlatsJob(
             if (!received)
             {
                 postponed.Add(flat.Id);
+                metrics.FlatDone(FlatResult.Postponed);
                 if (++failuresInRow >= MaxFailuresInRow)
                 {
                     logger.LogWarning("Photos are not received, pausing");
+                    metrics.RecognitionPaused();
 
                     return WaitAfterFailures;
                 }
@@ -76,11 +79,13 @@ public sealed class RecognizeFlatsJob(
             }
 
             failuresInRow = 0;
+            var rating = FlatRating.Calculate(images
+                .Where(x => x.PhotoType is not null)
+                .Select(x => new PhotoRecognition(x.PhotoType!.Value, x.Grade)));
             await SaveRatingAsync(
                 flat,
-                FlatRating.Calculate(images
-                    .Where(x => x.PhotoType is not null)
-                    .Select(x => new PhotoRecognition(x.PhotoType!.Value, x.Grade))),
+                rating,
+                rating.Grade is null ? FlatResult.NoGrade : FlatResult.Graded,
                 stoppingToken);
         }
 
@@ -104,6 +109,7 @@ public sealed class RecognizeFlatsJob(
                 // the photo is gone
                 if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.Gone)
                 {
+                    metrics.PhotoDone(PhotoResult.Gone);
                     continue;
                 }
 
@@ -114,6 +120,7 @@ public sealed class RecognizeFlatsJob(
                 && !cancellationToken.IsCancellationRequested)
             {
                 logger.LogWarning(e, "Photo {Url} was not received", image.Url);
+                metrics.PhotoDone(PhotoResult.NotReceived);
 
                 return false;
             }
@@ -122,17 +129,23 @@ public sealed class RecognizeFlatsJob(
             if (recognition is null)
             {
                 logger.LogWarning("Photo {Url} is not an image", image.Url);
+                metrics.PhotoDone(PhotoResult.NotImage);
                 continue;
             }
 
             image.PhotoType = recognition.Type;
             image.Grade = recognition.Grade;
+            metrics.PhotoDone(PhotoResult.Recognized);
         }
 
         return true;
     }
 
-    private async Task SaveRatingAsync(Advertisement flat, FlatRating rating, CancellationToken cancellationToken)
+    private async Task SaveRatingAsync(
+        Advertisement flat,
+        FlatRating rating,
+        FlatResult result,
+        CancellationToken cancellationToken)
     {
         var now = dateTimeProvider.UtcNow;
 
@@ -147,6 +160,7 @@ public sealed class RecognizeFlatsJob(
                     .SetProperty(x => x.ReadyAt, now),
                 cancellationToken);
 
+        metrics.FlatDone(result);
         logger.LogInformation(
             "Flat {Id}: grade {Grade}, confidence {Confidence}",
             flat.Id, rating.Grade, rating.Confidence);

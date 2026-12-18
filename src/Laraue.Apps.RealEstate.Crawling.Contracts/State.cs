@@ -14,4 +14,9 @@ public record State
     /// How many list pages in a row had nothing new or changed.
     /// </summary>
     public int UnchangedPages { get; set; }
+
+    /// <summary>
+    /// The session ended because a list page had no flats.
+    /// </summary>
+    public bool EndedOnEmptyPage { get; set; }
 }

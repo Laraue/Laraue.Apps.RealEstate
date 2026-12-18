@@ -23,6 +23,11 @@ public sealed class SsGeCrawlerOptions
     /// </summary>
     public required TimeSpan PauseWhenBlocked { get; init; }
 
+    /// <summary>
+    /// How long to wait before asking again after a network failure or a timeout.
+    /// </summary>
+    public required TimeSpan PauseWhenUnreachable { get; init; }
+
     public required int MaxPagesPerSession { get; init; }
 
     /// <summary>

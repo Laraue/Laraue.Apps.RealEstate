@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
                     && o.RequestDelay > TimeSpan.Zero
                     && o.TimeBetweenSessions > TimeSpan.Zero
                     && o.PauseWhenBlocked > TimeSpan.Zero
+                    && o.PauseWhenUnreachable > TimeSpan.Zero
                     && o.MaxPagesPerSession > 0
                     && o.StopAfterUnchangedPages > 0,
                 $"Every setting of {SsGeSection} is required")
@@ -36,6 +37,7 @@ public static class ServiceCollectionExtensions
             }),
             sp.GetRequiredService<IOptions<SsGeCrawlerOptions>>()));
 
+        services.AddSingleton<CrawlerMetrics>();
         services.AddScoped<IAdvertisementProcessor, AdvertisementProcessor>();
         services.AddCrawlingService<SsGeCrawlerJob, SsGeListPage, int, State>("SsGeCrawler");
     }

@@ -10,6 +10,7 @@ namespace Laraue.Apps.RealEstate.WorkerHost.Jobs;
 public class ArchiveAdvertisementsWithoutImagesJob(
     AdvertisementsDbContext dbContext,
     IDateTimeProvider dateTimeProvider,
+    WorkerMetrics metrics,
     ILogger<ArchiveAdvertisementsWithoutImagesJob> logger)
     : BaseJob
 {
@@ -46,6 +47,7 @@ public class ArchiveAdvertisementsWithoutImagesJob(
                         .SetProperty(x => x.DeletedAt, dateTimeProvider.UtcNow), 
                     stoppingToken);
             
+            metrics.FlatsArchived(archivedCount);
             logger.LogInformation("Moved ({Count}) advertisements to archive for {Time}", archivedCount, sw.Elapsed);
         }
 

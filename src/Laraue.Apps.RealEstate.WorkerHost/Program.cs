@@ -4,6 +4,7 @@ using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Apps.RealEstate.DataAccess.Storage;
 using Laraue.Apps.RealEstate.Prediction.AppServices;
 using Laraue.Apps.RealEstate.Telegram.AppServices;
+using Laraue.Apps.RealEstate.WorkerHost;
 using Laraue.Apps.RealEstate.WorkerHost.Jobs;
 using Laraue.Core.DataAccess.Linq2DB.Extensions;
 using Laraue.Core.DateTime.Services.Abstractions;
@@ -12,6 +13,7 @@ using Laraue.Core.Extensions.Hosting;
 using Laraue.Core.Extensions.Hosting.EfCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using OpenTelemetry.Metrics;
 using Telegram.Bot;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +22,7 @@ var services = builder.Services;
 
 // Configure system services
 services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
+services.AddSingleton<WorkerMetrics>();
 
 // Configure database
 services.AddDbContext<AdvertisementsDbContext>(s =>
@@ -79,12 +82,21 @@ services.AddBackgroundJob<ArchiveAdvertisementsWithoutImagesJob, EmptyJobData>("
 services.AddControllers();
 services.AddHealthChecks();
 
+services
+    .AddOpenTelemetry()
+    .WithMetrics(metrics => metrics
+        .AddMeter(WorkerMetrics.MeterName)
+        .AddHttpClientInstrumentation()
+        .AddRuntimeInstrumentation()
+        .AddPrometheusExporter());
+
 // Build the app
 var app = builder.Build();
 
 app.Services.UseLinq2Db();
 app.MapControllers();
 app.MapHealthChecks("/_health");
+app.MapPrometheusScrapingEndpoint("/_metrics");
 
 using var scope = app.Services.CreateScope();
 var dbContext = scope.ServiceProvider.GetRequiredService<AdvertisementsDbContext>();

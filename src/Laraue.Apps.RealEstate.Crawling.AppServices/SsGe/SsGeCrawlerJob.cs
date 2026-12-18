@@ -31,10 +31,12 @@ public sealed class SsGeCrawlerJob(
     IDateTimeProvider dateTimeProvider,
     AdvertisementsDbContext dbContext,
     IAdvertisementProcessor processor,
-    ISsGeClient client)
+    ISsGeClient client,
+    CrawlerMetrics metrics)
     : BaseCrawlerJob<SsGeListPage, int, State>(logger)
 {
     private const AdvertisementSource Source = AdvertisementSource.SsGe;
+    private const string MetricsSource = "ss.ge";
 
     private readonly SsGeCrawlerOptions _options = options.Value;
 
@@ -64,11 +66,16 @@ public sealed class SsGeCrawlerJob(
                     {
                         advertisements.Add(advertisement);
                     }
+                    else
+                    {
+                        metrics.FlatSkipped(MetricsSource);
+                    }
                 }
                 catch (Exception e) when (e is FormatException or KeyNotFoundException
                     or InvalidOperationException or System.Text.Json.JsonException)
                 {
                     logger.LogWarning(e, "Flat {Link} can't be read, skipped", item.Link);
+                    metrics.FlatSkipped(MetricsSource);
                 }
             }
 
@@ -76,6 +83,7 @@ public sealed class SsGeCrawlerJob(
         }
         catch (SiteRefusedException e)
         {
+            metrics.PageFailed(MetricsSource, PageFailure.Blocked);
             // the same page is tried again after a long pause
             throw new CrawlerHasBeenDetectedException(
                 e.Message,
@@ -85,6 +93,7 @@ public sealed class SsGeCrawlerJob(
         catch (Exception e) when (e is FormatException or KeyNotFoundException or System.Text.Json.JsonException)
         {
             logger.LogError(e, "List page {Page} can't be read, has the site changed?", page);
+            metrics.PageFailed(MetricsSource, PageFailure.ParseFailed);
 
             throw new CrawlerHasBeenDetectedException(
                 e.Message,
@@ -94,10 +103,11 @@ public sealed class SsGeCrawlerJob(
             && !cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(e, "Page {Page} was not received", page);
+            metrics.PageFailed(MetricsSource, PageFailure.Unreachable);
 
             throw new CrawlerHasBeenDetectedException(
                 e.Message,
-                () => Task.Delay(TimeSpan.FromMinutes(1), cancellationToken));
+                () => Task.Delay(_options.PauseWhenUnreachable, cancellationToken));
         }
     }
 
@@ -149,10 +159,13 @@ public sealed class SsGeCrawlerJob(
     {
         if (model.FlatsOnPage == 0)
         {
+            state.JobData.EndedOnEmptyPage = true;
             throw new SessionInterruptedException($"Page {page} has no flats");
         }
 
         var saved = await processor.ProcessAsync(model.Advertisements, Source, _options.CityId, cancellationToken);
+        metrics.PageRead(MetricsSource);
+        metrics.FlatsSaved(MetricsSource, saved.Length);
         logger.LogInformation("Page {Page}: saved {Count} of {Total} flats", page, saved.Length, model.FlatsOnPage);
 
         state.JobData.UpdatedAdvertisements.UnionWith(saved);
@@ -188,6 +201,7 @@ public sealed class SsGeCrawlerJob(
         state.JobData.FinishedAt = null;
         state.JobData.UpdatedAdvertisements = new HashSet<long>();
         state.JobData.UnchangedPages = 0;
+        state.JobData.EndedOnEmptyPage = false;
         state.JobData.LastPage = 1;
 
         return Task.CompletedTask;
@@ -211,6 +225,15 @@ public sealed class SsGeCrawlerJob(
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        var result = state.JobData.EndedOnEmptyPage
+            ? SessionResult.EmptyPage
+            : state.JobData.UpdatedAdvertisements.Count > 0 ? SessionResult.Saved : SessionResult.NothingNew;
+        metrics.SessionFinished(
+            MetricsSource,
+            result,
+            state.JobData.UpdatedAdvertisements.Count,
+            state.JobData.FinishedAt.GetValueOrDefault());
 
         logger.LogInformation("The session saved {Count} flats", state.JobData.UpdatedAdvertisements.Count);
     }

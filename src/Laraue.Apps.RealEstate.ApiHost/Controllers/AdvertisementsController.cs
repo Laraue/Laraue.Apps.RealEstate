@@ -71,13 +71,27 @@ public sealed class AdvertisementsController : ControllerBase
          });
    }
 
-   [HttpGet("{id:long}")]
-   public Task<AdvertisementDto?> GetAdvertisementByIdAsync([FromRoute] long id)
+   [HttpGet("sitemap")]
+   public Task<IList<AdvertisementSitemapItemDto>> GetSitemapAsync(CancellationToken cancellationToken)
    {
-      return _service.GetAdvertisementByIdAsync(
-         new AdvertisementByIdRequest
-         {
-            Id = id
-         });
+      return _service.GetSitemapAsync(cancellationToken);
+   }
+
+   /// <summary>
+   /// 200 with the flat, 410 for a flat that was removed, 204 for an id that is not shown.
+   /// </summary>
+   [HttpGet("{id:long}")]
+   public async Task<ActionResult<AdvertisementDto>> GetAdvertisementByIdAsync(
+      [FromRoute] long id,
+      CancellationToken cancellationToken)
+   {
+      var lookup = await _service.FindAdvertisementAsync(id, cancellationToken);
+
+      return lookup switch
+      {
+         { Status: AdvertisementLookupStatus.Found, Advertisement: { } advertisement } => advertisement,
+         { Status: AdvertisementLookupStatus.Gone } => StatusCode(StatusCodes.Status410Gone),
+         _ => NoContent(),
+      };
    }
 }

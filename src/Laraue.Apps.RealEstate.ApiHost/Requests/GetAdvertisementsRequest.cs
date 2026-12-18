@@ -4,10 +4,36 @@ using Laraue.Core.DataAccess.Contracts;
 
 namespace Laraue.Apps.RealEstate.ApiHost.Requests;
 
-public sealed record GetAdvertisementsRequest : IPaginatedRequest
+public sealed record GetAdvertisementsRequest : IPaginatedRequest, IValidatableObject
 {
+    /// <summary>
+    /// The most flats a client may ask for at once (the frontend asks for 21).
+    /// </summary>
+    public const int MaxPerPage = 100;
+
     public Filter Filter { get; init; } = new();
     public PaginationData Pagination { get; init; } = new();
+
+    /// <summary>
+    /// The pagination library throws for a page size below 1, which would answer 500 and log an
+    /// unhandled exception: a wrong request is the client's error, so it answers 400 with the reason.
+    /// </summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Pagination.PerPage is < 1 or > MaxPerPage)
+        {
+            yield return new ValidationResult(
+                $"Per page should be between 1 and {MaxPerPage}",
+                [$"{nameof(Pagination)}.{nameof(PaginationData.PerPage)}"]);
+        }
+
+        if (Pagination.Page < 0)
+        {
+            yield return new ValidationResult(
+                "Page should be 0 or greater",
+                [$"{nameof(Pagination)}.{nameof(PaginationData.Page)}"]);
+        }
+    }
 }
 
 public class Filter

@@ -66,8 +66,20 @@ jobs:
         path: crawler-host.tar.gz
         retention-days: 7
 
-  deploy:
+  # The only manual step: one approval here lets all three hosts deploy. The environment holds the
+  # required reviewer (it is the API host's, kept as the one gate); the deploy matrix below has no
+  # environment, so it does not ask again for each host.
+  approve:
     needs: build-and-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: realestate-api-host-production
+    steps:
+    - name: Approved
+      run: echo "Deploying ${{ github.sha }} to all hosts"
+
+  deploy:
+    needs: approve
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     strategy:
@@ -81,20 +93,16 @@ jobs:
             archive: api-host.tar.gz
             remote_dir: /home/laraue/real-estate-web-api-host
             service: real-estate-web-api-host
-            environment: realestate-api-host-production
           - name: Real Estate Worker Host
             artifact: worker-host
             archive: worker-host.tar.gz
             remote_dir: /home/laraue/real-estate-worker-host
             service: real-estate-worker-host
-            environment: realestate-worker-host-production
           - name: Real Estate Crawler Host
             artifact: crawler-host
             archive: crawler-host.tar.gz
             remote_dir: /home/laraue/real-estate-crawler-host
             service: real-estate-crawler-host
-            environment: realestate-crawler-host-production
-    environment: ${{ matrix.environment }}
     steps:
     - name: Notify deploy started
       run: |

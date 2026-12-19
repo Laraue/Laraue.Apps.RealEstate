@@ -6,6 +6,8 @@ public sealed class SsGeEvomiOptions
 {
     public bool Enabled { get; init; }
 
+    public string? Endpoint { get; init; }
+
     public string? Username { get; init; }
 
     public string? Password { get; init; }
@@ -14,7 +16,13 @@ public sealed class SsGeEvomiOptions
 
     public bool IsValid()
     {
-        return !Enabled || (!string.IsNullOrWhiteSpace(Username)
+        return !Enabled || (Uri.TryCreate(Endpoint, UriKind.Absolute, out var endpoint)
+            && endpoint.Scheme == Uri.UriSchemeHttps
+            && !string.IsNullOrEmpty(endpoint.Host)
+            && string.IsNullOrEmpty(endpoint.UserInfo)
+            && endpoint.PathAndQuery == "/"
+            && string.IsNullOrEmpty(endpoint.Fragment)
+            && !string.IsNullOrWhiteSpace(Username)
             && !string.IsNullOrWhiteSpace(Password)
             && Country is { Length: 2 }
             && Country.All(char.IsAsciiLetter));
@@ -29,10 +37,10 @@ public sealed class SsGeEvomiOptions
 
         if (!IsValid())
         {
-            throw new InvalidOperationException("Evomi requires a proxy username, password and two-letter country.");
+            throw new InvalidOperationException("Evomi requires an HTTPS endpoint, proxy username, password and two-letter country.");
         }
 
-        return new WebProxy("https://core-residential.evomi-proxy.com:1001")
+        return new WebProxy(Endpoint!)
         {
             Credentials = new NetworkCredential(Username, $"{Password}_country-{Country!.ToUpperInvariant()}"),
         };

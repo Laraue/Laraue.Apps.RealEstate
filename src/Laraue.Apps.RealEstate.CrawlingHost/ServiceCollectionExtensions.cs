@@ -48,7 +48,7 @@ public static class ServiceCollectionExtensions
                     && o.StopAfterUnchangedPages > 0,
                 $"Every setting of {SsGeSection} is required")
             .Validate(o => o.Evomi?.IsValid() != false,
-                $"Set {SsGeSection}:Evomi:Username, Password and a two-letter Country when Evomi is enabled.")
+                $"Set an HTTPS Endpoint, Username, Password and a two-letter Country under {SsGeSection}:Evomi.")
             .ValidateOnStart();
 
         // A single ss.ge client keeps the delay between both list and detail requests.

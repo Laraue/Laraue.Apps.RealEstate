@@ -66,26 +66,15 @@ jobs:
         path: crawler-host.tar.gz
         retention-days: 7
 
-  # The only manual step: one approval here lets all three hosts deploy. The environment holds the
-  # required reviewer (it is the API host's, kept as the one gate); the deploy matrix below has no
-  # environment, so it does not ask again for each host.
-  approve:
-    needs: build-and-test
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: realestate-api-host-production
-    steps:
-    - name: Approved
-      run: echo "Deploying ${{ github.sha }} to all hosts"
-
   deploy:
-    needs: approve
+    needs: build-and-test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # one after another: the server has 3.8 GiB, parallel container builds could run it out of memory
-      max-parallel: 1
+      # No max-parallel: every host waits for its own approval at once, so "Review deployments" lists
+      # them together and you tick the hosts to deploy and skip the rest. The builds on the server
+      # are serialized by a lock in the "Build container" step instead.
       matrix:
         include:
           - name: Real Estate Web API Host
@@ -93,16 +82,20 @@ jobs:
             archive: api-host.tar.gz
             remote_dir: /home/laraue/real-estate-web-api-host
             service: real-estate-web-api-host
+            environment: realestate-api-host-production
           - name: Real Estate Worker Host
             artifact: worker-host
             archive: worker-host.tar.gz
             remote_dir: /home/laraue/real-estate-worker-host
             service: real-estate-worker-host
+            environment: realestate-worker-host-production
           - name: Real Estate Crawler Host
             artifact: crawler-host
             archive: crawler-host.tar.gz
             remote_dir: /home/laraue/real-estate-crawler-host
             service: real-estate-crawler-host
+            environment: realestate-crawler-host-production
+    environment: ${{ matrix.environment }}
     steps:
     - name: Notify deploy started
       run: |
@@ -135,8 +128,13 @@ jobs:
        port: ${{ secrets.SSH_PORT }}
        username: ${{ secrets.SSH_USER }}
        password: ${{ secrets.SSH_PASSWORD }}
+       # a job may wait here for the build of another host (the lock below)
+       command_timeout: 30m
        script: |
         set -e
+        # one build at a time: the server has 3.8 GiB, parallel container builds could run it out of memory
+        exec 9>/tmp/real-estate-deploy.lock
+        flock 9
         cd /home/laraue && docker compose build ${{ matrix.service }}
         docker compose up -d --force-recreate ${{ matrix.service }}
         docker image prune -f || true

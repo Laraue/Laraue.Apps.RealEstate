@@ -72,8 +72,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # one after another: the server has 3.8 GiB, parallel container builds could run it out of memory
-      max-parallel: 1
+      # No max-parallel: every host waits for its own approval at once, so "Review deployments" lists
+      # them together and you tick the hosts to deploy and skip the rest. The builds on the server
+      # are serialized by a lock in the "Build container" step instead.
       matrix:
         include:
           - name: Real Estate Web API Host
@@ -127,8 +128,13 @@ jobs:
        port: ${{ secrets.SSH_PORT }}
        username: ${{ secrets.SSH_USER }}
        password: ${{ secrets.SSH_PASSWORD }}
+       # a job may wait here for the build of another host (the lock below)
+       command_timeout: 30m
        script: |
         set -e
+        # one build at a time: the server has 3.8 GiB, parallel container builds could run it out of memory
+        exec 9>/tmp/real-estate-deploy.lock
+        flock 9
         cd /home/laraue && docker compose build ${{ matrix.service }}
         docker compose up -d --force-recreate ${{ matrix.service }}
         docker image prune -f || true

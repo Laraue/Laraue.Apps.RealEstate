@@ -48,6 +48,18 @@ dotnet run --project src/Laraue.Apps.RealEstate.ApiHost
 `TelegramHost` needs `Telegram__Token`. `WorkerHost` sends advertisements only when `Telegram__Token` and
 `Telegram__ChatId` are set.
 
+### Evomi Core Residential for ss.ge
+
+Set `Crawlers__SsGe__Enabled=true` and `Crawlers__SsGe__Evomi__Enabled=true` in the
+crawler host to route ss.ge listing and detail requests through Evomi over HTTPS.
+Set `Crawlers__SsGe__Evomi__Username` and `Crawlers__SsGe__Evomi__Password` through
+the host's secret configuration. Use the base proxy password from Evomi. The
+crawler appends the country from `Crawlers__SsGe__Evomi__Country`, which defaults to
+`GE`. [Evomi country settings](https://docs.evomi.com/proxy-instructions/residential-proxies/geo-targetting/country/)
+
+Photo downloads in WorkerHost and tbilisi-rent.ge requests use their own clients.
+The proxy is off by default, and the existing crawler delay and backoff apply when enabled.
+
 ## Tests
 
 ```bash

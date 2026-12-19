@@ -35,4 +35,6 @@ public sealed class SsGeCrawlerOptions
     /// Paid ads come first on the site, so one such page means little.
     /// </summary>
     public required int StopAfterUnchangedPages { get; init; }
+
+    public SsGeEvomiOptions? Evomi { get; init; }
 }

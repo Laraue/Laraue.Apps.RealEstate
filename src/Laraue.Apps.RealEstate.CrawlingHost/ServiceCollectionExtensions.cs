@@ -47,16 +47,23 @@ public static class ServiceCollectionExtensions
                     && o.MaxPagesPerSession > 0
                     && o.StopAfterUnchangedPages > 0,
                 $"Every setting of {SsGeSection} is required")
+            .Validate(o => o.Evomi?.IsValid() != false,
+                $"Set an HTTPS Endpoint, Username, Password and a two-letter Country under {SsGeSection}:Evomi.")
             .ValidateOnStart();
 
-        // one client for the whole host, it keeps the pause between requests
-        services.AddSingleton<ISsGeClient>(sp => new SsGeClient(
-            new HttpClient(new SocketsHttpHandler
+        // A single ss.ge client keeps the delay between both list and detail requests.
+        services.AddSingleton<ISsGeClient>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<SsGeCrawlerOptions>>();
+            var handler = new SocketsHttpHandler
             {
                 AutomaticDecompression = System.Net.DecompressionMethods.All,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(10),
-            }),
-            sp.GetRequiredService<IOptions<SsGeCrawlerOptions>>()));
+                Proxy = options.Value.Evomi?.CreateProxy(),
+            };
+
+            return new SsGeClient(new HttpClient(handler), options);
+        });
 
         services.AddCrawlingService<SsGeCrawlerJob, SsGeListPage, int, State>("SsGeCrawler");
     }

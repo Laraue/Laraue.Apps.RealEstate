@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Core.DateTime.Services.Abstractions;
 using Microsoft.EntityFrameworkCore;
@@ -96,9 +97,10 @@ public sealed class WorkerMetrics : IDisposable
         _meter.CreateObservableGauge("photos", () => ReadSnapshot().Photos, description: "Photos in the database");
         _meter.CreateObservableGauge(
             "flats.last_new.timestamp",
-            () => ReadSnapshot().LastNewSeconds,
+            () => ReadSnapshot().LastNewBySource
+                .Select(x => new Measurement<long>(x.Seconds, new KeyValuePair<string, object?>("source", x.Source))),
             unit: "s",
-            description: "When a flat was first seen last, unix time, 0 if there is none");
+            description: "When a flat of the source was first seen last, unix time, one value per source that has flats");
         _meter.CreateObservableGauge(
             "recognition.last_flat.timestamp",
             () => ReadSnapshot().LastGradedSeconds,
@@ -169,12 +171,18 @@ public sealed class WorkerMetrics : IDisposable
                     Ready = g.LongCount(x => x.DeletedAt == null && x.ReadyAt != null),
                     Graded = g.LongCount(x => x.DeletedAt == null && x.RenovationRating != null),
                     Waiting = g.LongCount(x => x.DeletedAt == null && x.PredictedAt == null),
-                    LastNew = g.Max(x => (DateTime?)x.FirstTimeCrawledAt),
                     LastGraded = g.Max(x => (DateTime?)x.PredictedAt),
                 })
                 // one row without a filter: the order only keeps EF from warning about First without OrderBy
                 .OrderBy(x => x.All)
                 .FirstOrDefault();
+
+            // the sources are crawled at different paces: a site with rare sales must not hide a silent crawler of another
+            var lastNew = dbContext.Advertisements
+                .AsNoTracking()
+                .GroupBy(x => x.SourceType)
+                .Select(g => new { Source = g.Key, LastNew = g.Max(x => x.FirstTimeCrawledAt) })
+                .ToList();
 
             var snapshot = new DatabaseSnapshot
             {
@@ -183,7 +191,7 @@ public sealed class WorkerMetrics : IDisposable
                 Ready = flats?.Ready ?? 0,
                 Graded = flats?.Graded ?? 0,
                 Waiting = flats?.Waiting ?? 0,
-                LastNewSeconds = ToSeconds(flats?.LastNew),
+                LastNewBySource = lastNew.Select(x => new SourceTime(SourceName(x.Source), ToSeconds(x.LastNew))).ToArray(),
                 LastGradedSeconds = ToSeconds(flats?.LastGraded),
                 Photos = dbContext.Images.LongCount(),
             };
@@ -204,12 +212,24 @@ public sealed class WorkerMetrics : IDisposable
         }
     }
 
+    /// <summary>
+    /// The same names as the <c>source</c> label of the crawler metrics.
+    /// </summary>
+    private static string SourceName(AdvertisementSource source) => source switch
+    {
+        AdvertisementSource.SsGe => "ss.ge",
+        AdvertisementSource.TbilisiRent => "tbilisi-rent",
+        _ => source.ToString().ToLowerInvariant(),
+    };
+
     private static long ToSeconds(DateTime? time)
     {
         return time is { } value
             ? new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc)).ToUnixTimeSeconds()
             : 0;
     }
+
+    private sealed record SourceTime(string Source, long Seconds);
 
     private sealed record DatabaseSnapshot
     {
@@ -225,7 +245,7 @@ public sealed class WorkerMetrics : IDisposable
 
         public long Photos { get; init; }
 
-        public long LastNewSeconds { get; init; }
+        public SourceTime[] LastNewBySource { get; init; } = [];
 
         public long LastGradedSeconds { get; init; }
     }

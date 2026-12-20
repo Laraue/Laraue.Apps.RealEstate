@@ -172,6 +172,8 @@ public sealed class WorkerMetrics : IDisposable
                     LastNew = g.Max(x => (DateTime?)x.FirstTimeCrawledAt),
                     LastGraded = g.Max(x => (DateTime?)x.PredictedAt),
                 })
+                // one row without a filter: the order only keeps EF from warning about First without OrderBy
+                .OrderBy(x => x.All)
                 .FirstOrDefault();
 
             var snapshot = new DatabaseSnapshot

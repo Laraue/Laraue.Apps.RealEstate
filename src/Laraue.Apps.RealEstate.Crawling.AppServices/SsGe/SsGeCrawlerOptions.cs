@@ -36,5 +36,8 @@ public sealed class SsGeCrawlerOptions
     /// </summary>
     public required int StopAfterUnchangedPages { get; init; }
 
+    /// <summary>
+    /// The paid proxy for requests to the site; no proxy when missing or turned off.
+    /// </summary>
     public SsGeEvomiOptions? Evomi { get; init; }
 }

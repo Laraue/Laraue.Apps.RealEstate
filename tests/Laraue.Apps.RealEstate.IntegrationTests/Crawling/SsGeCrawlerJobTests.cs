@@ -139,6 +139,7 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
     [InlineData("changed", "parse_failed")]
     [InlineData("blocked", "blocked")]
     [InlineData("offline", "unreachable")]
+    [InlineData("too_large", "too_large")]
     public async Task Page_ShouldCountFailuresAndNotFinishSession_WhenListCannotBeRead(string problem, string reason)
     {
         using var cts = new CancellationTokenSource();
@@ -147,6 +148,7 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
             {
                 "blocked" => throw new SiteRefusedException(HttpStatusCode.Forbidden),
                 "offline" => throw new HttpRequestException("no network"),
+                "too_large" => throw new ResponseTooLargeException(200 * 1024),
                 _ => "<html><body>a new design</body></html>",
             },
             _ => null,

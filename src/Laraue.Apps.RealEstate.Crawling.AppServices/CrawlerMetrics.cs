@@ -27,6 +27,9 @@ public enum PageFailure
     /// <summary>The site refused the request.</summary>
     Blocked,
 
+    /// <summary>The answer was bigger than the limit set for the paid proxy traffic.</summary>
+    TooLarge,
+
     /// <summary>The list page has no data we know: the site has changed.</summary>
     ParseFailed,
 
@@ -52,6 +55,7 @@ public sealed class CrawlerMetrics : IDisposable
     private readonly Counter<long> _pages;
     private readonly Counter<long> _flatsSaved;
     private readonly Counter<long> _flatsSkipped;
+    private readonly Counter<long> _proxyTraffic;
 
     private readonly Lock _lock = new();
     private int _consecutivePageFailures;
@@ -78,6 +82,10 @@ public sealed class CrawlerMetrics : IDisposable
             "crawler.flats_saved", description: "New and changed flats saved");
         _flatsSkipped = _meter.CreateCounter<long>(
             "crawler.flats_skipped", description: "Flat pages that could not be read");
+
+        _proxyTraffic = _meter.CreateCounter<long>(
+            "crawler.proxy.traffic", unit: "By",
+            description: "Bytes that went through a paid proxy, by direction, as the proxy bills them");
 
         _meter.CreateObservableGauge(
             "crawler.consecutive_page_failures",
@@ -120,6 +128,12 @@ public sealed class CrawlerMetrics : IDisposable
     public void FlatSkipped(string source)
     {
         _flatsSkipped.Add(1, Source(source));
+    }
+
+    /// <param name="direction"><c>sent</c> to the proxy or <c>received</c> from it.</param>
+    public void ProxyTraffic(string source, string direction, long bytes)
+    {
+        _proxyTraffic.Add(bytes, Source(source), new KeyValuePair<string, object?>("direction", direction));
     }
 
     public void SessionFinished(string source, SessionResult result, int flatsSaved, DateTime finishedAt)
@@ -194,6 +208,7 @@ public sealed class CrawlerMetrics : IDisposable
     private static string ReasonName(PageFailure reason) => reason switch
     {
         PageFailure.Blocked => "blocked",
+        PageFailure.TooLarge => "too_large",
         PageFailure.ParseFailed => "parse_failed",
         PageFailure.Unreachable => "unreachable",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null),

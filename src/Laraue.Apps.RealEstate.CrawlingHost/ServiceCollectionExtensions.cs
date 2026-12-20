@@ -62,7 +62,19 @@ public static class ServiceCollectionExtensions
                 Proxy = options.Value.Evomi?.CreateProxy(),
             };
 
-            return new SsGeClient(new HttpClient(handler), options);
+            ProxyTraffic? traffic = null;
+            if (handler.Proxy is not null)
+            {
+                // only the paid proxy traffic is counted, for the metric and for the limit of one request
+                var metrics = sp.GetRequiredService<CrawlerMetrics>();
+                traffic = new ProxyTraffic(
+                    bytes => metrics.ProxyTraffic(SsGeCrawlerJob.MetricsSource, "sent", bytes),
+                    bytes => metrics.ProxyTraffic(SsGeCrawlerJob.MetricsSource, "received", bytes));
+                handler.ConnectCallback = (context, cancellationToken) =>
+                    MeteredConnection.ConnectAsync(context, traffic, cancellationToken);
+            }
+
+            return new SsGeClient(new HttpClient(handler), options, traffic);
         });
 
         services.AddCrawlingService<SsGeCrawlerJob, SsGeListPage, int, State>("SsGeCrawler");

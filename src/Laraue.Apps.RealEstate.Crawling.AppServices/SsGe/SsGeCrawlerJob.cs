@@ -36,7 +36,10 @@ public sealed class SsGeCrawlerJob(
     : BaseCrawlerJob<SsGeListPage, int, State>(logger)
 {
     private const AdvertisementSource Source = AdvertisementSource.SsGe;
-    private const string MetricsSource = "ss.ge";
+    /// <summary>
+    /// The value of the <c>source</c> label of the crawler metrics.
+    /// </summary>
+    public const string MetricsSource = "ss.ge";
 
     private readonly SsGeCrawlerOptions _options = options.Value;
 
@@ -88,6 +91,15 @@ public sealed class SsGeCrawlerJob(
             throw new CrawlerHasBeenDetectedException(
                 e.Message,
                 () => Task.Delay(_options.PauseWhenBlocked, cancellationToken));
+        }
+        catch (ResponseTooLargeException e)
+        {
+            logger.LogWarning(e, "Page {Page} is too large for the proxy, it is tried again", page);
+            metrics.PageFailed(MetricsSource, PageFailure.TooLarge);
+
+            throw new CrawlerHasBeenDetectedException(
+                e.Message,
+                () => Task.Delay(_options.PauseWhenUnreachable, cancellationToken));
         }
         // an exception that leaves the job stops the whole host
         catch (Exception e) when (e is FormatException or KeyNotFoundException or System.Text.Json.JsonException)

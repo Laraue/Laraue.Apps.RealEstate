@@ -34,6 +34,57 @@ public class SsGeEvomiOptionsTests
         Assert.Equal("sample-password_country-GE", credentials.Password);
     }
 
+    [Fact]
+    public void IsValid_ShouldBeTrue_WhenEvomiIsDisabledWithEmptySettings()
+    {
+        Assert.True(new SsGeEvomiOptions { Enabled = false }.IsValid());
+    }
+
+    [Fact]
+    public void MaxResponseBytes_ShouldBe200Kilobytes_ByDefault()
+    {
+        Assert.Equal(204_800, new SsGeEvomiOptions().MaxResponseBytes);
+    }
+
+    [Theory]
+    [InlineData("https://user:secret@proxy.example")]
+    [InlineData("https://proxy.example/path")]
+    [InlineData("https://proxy.example#fragment")]
+    [InlineData("proxy.example")]
+    public void IsValid_ShouldBeFalse_WhenEndpointIsNotAPlainHttpsAddress(string endpoint)
+    {
+        var options = Enabled(endpoint: endpoint);
+
+        Assert.False(options.IsValid());
+    }
+
+    [Fact]
+    public void IsValid_ShouldBeFalse_WhenCountryIsMissing()
+    {
+        Assert.False(Enabled(country: null).IsValid());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void IsValid_ShouldBeFalse_WhenResponseLimitIsNotPositive(long limit)
+    {
+        Assert.False(Enabled(maxResponseBytes: limit).IsValid());
+    }
+
+    private static SsGeEvomiOptions Enabled(
+        string? endpoint = "https://proxy.example",
+        string? country = "GE",
+        long maxResponseBytes = 1000) => new()
+    {
+        Enabled = true,
+        Endpoint = endpoint,
+        Username = "username",
+        Password = "password",
+        Country = country,
+        MaxResponseBytes = maxResponseBytes,
+    };
+
     [Theory]
     [InlineData(null, "username", "password", "GE")]
     [InlineData("http://proxy.example", "username", "password", "GE")]

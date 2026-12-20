@@ -8,6 +8,24 @@ public class SsGePageParserTests
     private static string Read(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "html", name));
 
     [Fact]
+    public void ParseList_ReadsTheTimeTheFlatWasOrderedAt_WhenListHasIt()
+    {
+        var html = Read("ssge-list.html").Replace(
+            "\"createDate\": \"2026-12-01T12:00:00+04:00\"",
+            "\"orderDate\": \"2026-12-20T13:00:40.3553518+04:00\", \"createDate\": \"2026-12-01T12:00:00+04:00\"");
+
+        var items = SsGePageParser.ParseList(html);
+
+        Assert.Equal(new DateTime(2026, 12, 20, 9, 0, 40, DateTimeKind.Utc).AddTicks(3553518), items[0].OrderedAt);
+    }
+
+    [Fact]
+    public void ParseList_ReturnsNoOrderedAt_WhenListHasNoDate()
+    {
+        Assert.All(SsGePageParser.ParseList(Read("ssge-list.html")), item => Assert.Null(item.OrderedAt));
+    }
+
+    [Fact]
     public void ParseList_ReturnsFlatsWithListedPrices()
     {
         var items = SsGePageParser.ParseList(Read("ssge-list.html"));

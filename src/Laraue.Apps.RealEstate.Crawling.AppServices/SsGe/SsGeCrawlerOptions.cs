@@ -31,10 +31,11 @@ public sealed class SsGeCrawlerOptions
     public required int MaxPagesPerSession { get; init; }
 
     /// <summary>
-    /// The session ends after this many pages in a row with nothing new or changed.
-    /// Paid ads come first on the site, so one such page means little.
+    /// The list is sorted by the time a flat was published or moved up, newest first. A session ends on the first
+    /// page whose flats were all ordered before the start of the previous session minus this time. It covers the
+    /// time a list page needs to change while the session runs, and the flats that were not sorted strictly.
     /// </summary>
-    public required int StopAfterUnchangedPages { get; init; }
+    public required TimeSpan SessionOverlap { get; init; }
 
     /// <summary>
     /// The paid proxy for requests to the site; no proxy when missing or turned off.

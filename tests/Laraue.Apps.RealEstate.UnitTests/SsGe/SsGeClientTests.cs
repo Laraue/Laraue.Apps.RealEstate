@@ -18,7 +18,7 @@ public class SsGeClientTests
         PauseWhenBlocked = TimeSpan.FromMinutes(1),
         PauseWhenUnreachable = TimeSpan.FromMinutes(1),
         MaxPagesPerSession = 1,
-        StopAfterUnchangedPages = 1,
+        SessionOverlap = TimeSpan.FromMinutes(30),
         Evomi = proxy
             ? new SsGeEvomiOptions
             {

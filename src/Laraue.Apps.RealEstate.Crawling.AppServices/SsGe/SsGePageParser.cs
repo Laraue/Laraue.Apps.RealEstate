@@ -38,6 +38,7 @@ public static partial class SsGePageParser
                     Square = Number(item, "totalArea") ?? 0,
                     FloorNumber = (int)(Number(item, "floorNumber") ?? 0),
                     PublishedAt = Date(item, "createDate"),
+                    OrderedAt = Date(item, "orderDate"),
                 };
             })
             .ToArray();

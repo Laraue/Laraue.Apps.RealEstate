@@ -45,7 +45,7 @@ public static class ServiceCollectionExtensions
                     && o.PauseWhenBlocked > TimeSpan.Zero
                     && o.PauseWhenUnreachable > TimeSpan.Zero
                     && o.MaxPagesPerSession > 0
-                    && o.StopAfterUnchangedPages > 0,
+                    && o.SessionOverlap > TimeSpan.Zero,
                 $"Every setting of {SsGeSection} is required")
             .Validate(o => o.Evomi?.IsValid() != false,
                 $"Set an HTTPS Endpoint, Username, Password and a two-letter Country under {SsGeSection}:Evomi.")

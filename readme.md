@@ -48,6 +48,18 @@ dotnet run --project src/Laraue.Apps.RealEstate.ApiHost
 `TelegramHost` needs `Telegram__Token`. `WorkerHost` sends advertisements only when `Telegram__Token` and
 `Telegram__ChatId` are set.
 
+### How an ss.ge session ends
+
+The list is read with `order=1` (date descending), so it is sorted by the time a flat was published or moved up,
+newest first, and paid ads do not come first. A session reads pages until it meets a page whose flats were all
+ordered before the start of the previous session minus `SessionOverlap` (30 minutes). Everything after that page
+was seen already. The first session has no previous one and reads up to `MaxPagesPerSession` (100).
+A session that reaches the page limit before the previous session logs a warning: the flats on later pages are
+missed.
+
+There is no full pass over the whole list (more than 6,000 pages for Tbilisi). A seller who changes a price without
+moving the ad up is not seen again until the ad is moved up.
+
 ### Evomi Core Residential for ss.ge
 
 Set `Crawlers__SsGe__Enabled=true` and `Crawlers__SsGe__Evomi__Enabled=true` in the

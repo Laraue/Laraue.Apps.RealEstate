@@ -45,18 +45,37 @@ public static class ServiceCollectionExtensions
                     && o.PauseWhenBlocked > TimeSpan.Zero
                     && o.PauseWhenUnreachable > TimeSpan.Zero
                     && o.MaxPagesPerSession > 0
-                    && o.StopAfterUnchangedPages > 0,
+                    && o.SessionOverlap > TimeSpan.Zero,
                 $"Every setting of {SsGeSection} is required")
+            .Validate(o => o.Evomi?.IsValid() != false,
+                $"Set an HTTPS Endpoint, Username, Password and a two-letter Country under {SsGeSection}:Evomi.")
             .ValidateOnStart();
 
-        // one client for the whole host, it keeps the pause between requests
-        services.AddSingleton<ISsGeClient>(sp => new SsGeClient(
-            new HttpClient(new SocketsHttpHandler
+        // A single ss.ge client keeps the delay between both list and detail requests.
+        services.AddSingleton<ISsGeClient>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<SsGeCrawlerOptions>>();
+            var handler = new SocketsHttpHandler
             {
                 AutomaticDecompression = System.Net.DecompressionMethods.All,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(10),
-            }),
-            sp.GetRequiredService<IOptions<SsGeCrawlerOptions>>()));
+                Proxy = options.Value.Evomi?.CreateProxy(),
+            };
+
+            ProxyTraffic? traffic = null;
+            if (handler.Proxy is not null)
+            {
+                // only the paid proxy traffic is counted, for the metric and for the limit of one request
+                var metrics = sp.GetRequiredService<CrawlerMetrics>();
+                traffic = new ProxyTraffic(
+                    bytes => metrics.ProxyTraffic(SsGeCrawlerJob.MetricsSource, "sent", bytes),
+                    bytes => metrics.ProxyTraffic(SsGeCrawlerJob.MetricsSource, "received", bytes));
+                handler.ConnectCallback = (context, cancellationToken) =>
+                    MeteredConnection.ConnectAsync(context, traffic, cancellationToken);
+            }
+
+            return new SsGeClient(new HttpClient(handler), options, traffic);
+        });
 
         services.AddCrawlingService<SsGeCrawlerJob, SsGeListPage, int, State>("SsGeCrawler");
     }

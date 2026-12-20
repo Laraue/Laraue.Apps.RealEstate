@@ -50,7 +50,25 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
         return html.Replace(data.Value, data.Groups[1].Value + json.ToJsonString() + data.Groups[3].Value);
     }
 
-    private static readonly SsGeCrawlerOptions Options = new()
+    private static readonly DateTime PreviousStart = new(2026, 12, 20, 8, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>
+    /// The list page of the fixture where every flat was ordered at the given time.
+    /// </summary>
+    private static string ListPageOrderedAt(DateTime orderedAt)
+    {
+        var html = Read("ssge-list.html");
+        var data = Regex.Match(html, "(<script id=\"__NEXT_DATA__\"[^>]*>)(.*?)(</script>)", RegexOptions.Singleline);
+        var json = JsonNode.Parse(data.Groups[2].Value)!;
+        foreach (var item in json["props"]!["pageProps"]!["applicationList"]!["realStateItemModel"]!.AsArray())
+        {
+            item!["orderDate"] = orderedAt.ToString("O");
+        }
+
+        return html.Replace(data.Value, data.Groups[1].Value + json.ToJsonString() + data.Groups[3].Value);
+    }
+
+    private static SsGeCrawlerOptions OptionsWith(int maxPages) => new()
     {
         ListUrl = "https://localhost/{0}",
         CityId = 1,
@@ -59,8 +77,8 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
         TimeBetweenSessions = TimeSpan.FromHours(4),
         PauseWhenBlocked = TimeSpan.FromMilliseconds(1),
         PauseWhenUnreachable = TimeSpan.FromMilliseconds(1),
-        MaxPagesPerSession = 1,
-        StopAfterUnchangedPages = 1,
+        MaxPagesPerSession = maxPages,
+        SessionOverlap = TimeSpan.FromMinutes(30),
     };
 
     private readonly MetricsCollector _collector = new(CrawlerMetrics.MeterName);
@@ -75,18 +93,22 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
             new DateTimeProvider());
     }
 
-    private async Task<JobState<State>> RunSessionAsync(Client client, CancellationToken cancellationToken = default)
+    private async Task<JobState<State>> RunSessionAsync(
+        Client client,
+        CancellationToken cancellationToken = default,
+        State? data = null,
+        int maxPages = 1)
     {
         var job = new SsGeCrawlerJob(
             NullLogger<SsGeCrawlerJob>.Instance,
-            Microsoft.Extensions.Options.Options.Create(Options),
+            Microsoft.Extensions.Options.Options.Create(OptionsWith(maxPages)),
             new DateTimeProvider(),
             DbContext,
             new AdvertisementProcessor(DbContext, new DateTimeProvider()),
             client,
             _metrics);
 
-        var state = new JobState<State> { JobName = "test", JobData = new State() };
+        var state = new JobState<State> { JobName = "test", JobData = data ?? new State() };
         await job.ExecuteAsync(state, cancellationToken);
 
         return state;
@@ -139,6 +161,7 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
     [InlineData("changed", "parse_failed")]
     [InlineData("blocked", "blocked")]
     [InlineData("offline", "unreachable")]
+    [InlineData("too_large", "too_large")]
     public async Task Page_ShouldCountFailuresAndNotFinishSession_WhenListCannotBeRead(string problem, string reason)
     {
         using var cts = new CancellationTokenSource();
@@ -147,6 +170,7 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
             {
                 "blocked" => throw new SiteRefusedException(HttpStatusCode.Forbidden),
                 "offline" => throw new HttpRequestException("no network"),
+                "too_large" => throw new ResponseTooLargeException(200 * 1024),
                 _ => "<html><body>a new design</body></html>",
             },
             _ => null,
@@ -158,6 +182,84 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
         Assert.Equal(3, _collector.Get($"crawler.page_failures|reason={reason}"));
         Assert.Equal(3, _collector.Get("crawler.consecutive_page_failures"));
         Assert.Equal(0, _collector.Get("crawler.sessions|result=saved"));
+    }
+
+    [Fact]
+    public async Task Session_ShouldStopOnFirstPageOlderThanPreviousSession_WhenPreviousSessionIsKnown()
+    {
+        var requests = 0;
+        var client = new Client(
+            _ => ListPageOrderedAt(PreviousStart.AddHours(-1)), _ => Read("ssge-flat.html"), _ => requests++);
+
+        await RunSessionAsync(client, data: new State { PreviousSessionStartedAt = PreviousStart }, maxPages: 5);
+
+        Assert.Equal(1, requests);
+        Assert.True(_collector.Get("crawler.flats_saved") > 0);
+    }
+
+    [Fact]
+    public async Task Session_ShouldContinue_WhenPageIsInsideTheOverlapOfPreviousSession()
+    {
+        var requests = 0;
+        // 10 minutes before the previous start is inside the overlap of 30 minutes
+        var client = new Client(
+            _ => ListPageOrderedAt(PreviousStart.AddMinutes(-10)), _ => Read("ssge-flat.html"), _ => requests++);
+
+        await RunSessionAsync(client, data: new State { PreviousSessionStartedAt = PreviousStart }, maxPages: 3);
+
+        Assert.Equal(3, requests);
+    }
+
+    [Fact]
+    public async Task Session_ShouldReadUpToPageLimit_WhenThereIsNoPreviousSession()
+    {
+        var requests = 0;
+        var client = new Client(
+            _ => ListPageOrderedAt(PreviousStart.AddDays(-30)), _ => Read("ssge-flat.html"), _ => requests++);
+
+        var state = await RunSessionAsync(client, maxPages: 3);
+
+        Assert.Equal(3, requests);
+        Assert.Null(state.JobData.CutoffAt);
+    }
+
+    [Fact]
+    public async Task Session_ShouldReadUpToPageLimit_WhenListHasNoDates()
+    {
+        var requests = 0;
+        var client = new Client(_ => Read("ssge-list.html"), _ => Read("ssge-flat.html"), _ => requests++);
+
+        await RunSessionAsync(client, data: new State { PreviousSessionStartedAt = PreviousStart }, maxPages: 3);
+
+        Assert.Equal(3, requests);
+    }
+
+    [Fact]
+    public async Task Session_ShouldRememberItsStart_WhenItFinishes()
+    {
+        var state = await RunSessionAsync(Working());
+
+        Assert.NotNull(state.JobData.StartedAt);
+        Assert.Equal(state.JobData.StartedAt, state.JobData.PreviousSessionStartedAt);
+    }
+
+    [Fact]
+    public async Task Session_ShouldKeepPreviousStart_WhenListHasNoFlats()
+    {
+        var state = await RunSessionAsync(
+            new Client(_ => ListPageWithoutFlats(), _ => null),
+            data: new State { PreviousSessionStartedAt = PreviousStart });
+
+        Assert.Equal(PreviousStart, state.JobData.PreviousSessionStartedAt);
+    }
+
+    [Fact]
+    public async Task Session_ShouldSetCutoffBeforePreviousStartByTheOverlap()
+    {
+        var state = await RunSessionAsync(
+            Working(), data: new State { PreviousSessionStartedAt = PreviousStart });
+
+        Assert.Equal(PreviousStart - TimeSpan.FromMinutes(30), state.JobData.CutoffAt);
     }
 
     public void Dispose()

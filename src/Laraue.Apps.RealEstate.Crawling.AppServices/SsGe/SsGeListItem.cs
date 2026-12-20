@@ -26,4 +26,9 @@ public sealed record SsGeListItem
     public int FloorNumber { get; init; }
 
     public DateTime? PublishedAt { get; init; }
+
+    /// <summary>
+    /// When the flat was published or last moved up. The list is sorted by it, newest first.
+    /// </summary>
+    public DateTime? OrderedAt { get; init; }
 }

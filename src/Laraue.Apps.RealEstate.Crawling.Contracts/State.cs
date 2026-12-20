@@ -11,9 +11,14 @@ public record State
     public HashSet<long> UpdatedAdvertisements { get; set; } = new();
 
     /// <summary>
-    /// How many list pages in a row had nothing new or changed.
+    /// When the last finished session started. Flats ordered after it were all seen by that session.
     /// </summary>
-    public int UnchangedPages { get; set; }
+    public DateTime? PreviousSessionStartedAt { get; set; }
+
+    /// <summary>
+    /// The session ends on a page whose flats were all ordered before this. Null reads pages up to the page limit.
+    /// </summary>
+    public DateTime? CutoffAt { get; set; }
 
     /// <summary>
     /// The session ended because a list page had no flats.

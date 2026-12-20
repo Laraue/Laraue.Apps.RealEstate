@@ -23,6 +23,11 @@ public sealed record SsGeListPage
     /// The new and changed flats, read from their own pages.
     /// </summary>
     public required Advertisement[] Advertisements { get; init; }
+
+    /// <summary>
+    /// The latest <see cref="SsGeListItem.OrderedAt"/> on the page, null when the page has no dates.
+    /// </summary>
+    public DateTime? NewestOrderedAt { get; init; }
 }
 
 public sealed class SsGeCrawlerJob(
@@ -36,7 +41,10 @@ public sealed class SsGeCrawlerJob(
     : BaseCrawlerJob<SsGeListPage, int, State>(logger)
 {
     private const AdvertisementSource Source = AdvertisementSource.SsGe;
-    private const string MetricsSource = "ss.ge";
+    /// <summary>
+    /// The value of the <c>source</c> label of the crawler metrics.
+    /// </summary>
+    public const string MetricsSource = "ss.ge";
 
     private readonly SsGeCrawlerOptions _options = options.Value;
 
@@ -79,7 +87,12 @@ public sealed class SsGeCrawlerJob(
                 }
             }
 
-            return new SsGeListPage { FlatsOnPage = items.Length, Advertisements = advertisements.ToArray() };
+            return new SsGeListPage
+            {
+                FlatsOnPage = items.Length,
+                Advertisements = advertisements.ToArray(),
+                NewestOrderedAt = items.Max(x => x.OrderedAt),
+            };
         }
         catch (SiteRefusedException e)
         {
@@ -88,6 +101,15 @@ public sealed class SsGeCrawlerJob(
             throw new CrawlerHasBeenDetectedException(
                 e.Message,
                 () => Task.Delay(_options.PauseWhenBlocked, cancellationToken));
+        }
+        catch (ResponseTooLargeException e)
+        {
+            logger.LogWarning(e, "Page {Page} is too large for the proxy, it is tried again", page);
+            metrics.PageFailed(MetricsSource, PageFailure.TooLarge);
+
+            throw new CrawlerHasBeenDetectedException(
+                e.Message,
+                () => Task.Delay(_options.PauseWhenUnreachable, cancellationToken));
         }
         // an exception that leaves the job stops the whole host
         catch (Exception e) when (e is FormatException or KeyNotFoundException or System.Text.Json.JsonException)
@@ -169,17 +191,23 @@ public sealed class SsGeCrawlerJob(
         logger.LogInformation("Page {Page}: saved {Count} of {Total} flats", page, saved.Length, model.FlatsOnPage);
 
         state.JobData.UpdatedAdvertisements.UnionWith(saved);
-        state.JobData.UnchangedPages = saved.Length == 0 ? state.JobData.UnchangedPages + 1 : 0;
         state.JobData.LastPage++;
         await UpdateStateAsync(state, cancellationToken);
 
-        if (state.JobData.UnchangedPages >= _options.StopAfterUnchangedPages)
+        // the list is sorted by time, so every flat after this page was seen by the previous session
+        if (state.JobData.CutoffAt is { } cutoff && model.NewestOrderedAt < cutoff)
         {
-            throw new SessionInterruptedException("Nothing new on the last pages");
+            throw new SessionInterruptedException("The rest of the list was seen by the previous session");
         }
 
         if (page >= _options.MaxPagesPerSession)
         {
+            if (state.JobData.CutoffAt is not null)
+            {
+                logger.LogWarning(
+                    "The page limit of a session is reached before the previous session, flats on later pages are missed");
+            }
+
             throw new SessionInterruptedException("The page limit of a session is reached");
         }
     }
@@ -200,7 +228,7 @@ public sealed class SsGeCrawlerJob(
         state.JobData.StartedAt = dateTimeProvider.UtcNow;
         state.JobData.FinishedAt = null;
         state.JobData.UpdatedAdvertisements = new HashSet<long>();
-        state.JobData.UnchangedPages = 0;
+        state.JobData.CutoffAt = state.JobData.PreviousSessionStartedAt - _options.SessionOverlap;
         state.JobData.EndedOnEmptyPage = false;
         state.JobData.LastPage = 1;
 
@@ -212,6 +240,12 @@ public sealed class SsGeCrawlerJob(
         CancellationToken cancellationToken = default)
     {
         state.JobData.FinishedAt = dateTimeProvider.UtcNow;
+
+        // a page without flats means the site has changed, the next session must not trust this one
+        if (!state.JobData.EndedOnEmptyPage)
+        {
+            state.JobData.PreviousSessionStartedAt = state.JobData.StartedAt;
+        }
 
         dbContext.ChangeTracker.Clear();
         dbContext.CrawlingSessions.Add(new CrawlingSession

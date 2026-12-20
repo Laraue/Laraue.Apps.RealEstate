@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using Microsoft.Extensions.Options;
 
 namespace Laraue.Apps.RealEstate.Crawling.AppServices.SsGe;
@@ -29,9 +30,20 @@ public sealed class SiteRefusedException(HttpStatusCode status, TimeSpan? retryA
 }
 
 /// <summary>
-/// Sends one request at a time, with a pause between them. Register as a singleton.
+/// The request took more traffic than the limit of the paid proxy, so the rest of the answer was not read.
 /// </summary>
-public sealed class SsGeClient(HttpClient httpClient, IOptions<SsGeCrawlerOptions> options) : ISsGeClient
+public sealed class ResponseTooLargeException(long limit)
+    : HttpRequestException($"The request took more than {limit} bytes of proxy traffic");
+
+/// <summary>
+/// Sends one request at a time, with a pause between them. Register as a singleton.
+/// When the paid proxy is used, <paramref name="proxyTraffic"/> is the counter of its connections and a request
+/// that takes more traffic than the limit is dropped.
+/// </summary>
+public sealed class SsGeClient(
+    HttpClient httpClient,
+    IOptions<SsGeCrawlerOptions> options,
+    ProxyTraffic? proxyTraffic = null) : ISsGeClient
 {
     private const string Host = "https://home.ss.ge";
 
@@ -65,7 +77,12 @@ public sealed class SsGeClient(HttpClient httpClient, IOptions<SsGeCrawlerOption
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.UserAgent.ParseAdd(options.Value.UserAgent);
 
-            using var response = await httpClient.SendAsync(request, cancellationToken);
+            // the traffic of this request is what the counter grows by, requests do not overlap
+            var trafficBefore = proxyTraffic?.Received ?? 0;
+
+            // the body is read below, so a huge answer can be dropped before it is downloaded
+            using var response = await httpClient.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
             if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
             {
@@ -79,12 +96,56 @@ public sealed class SsGeClient(HttpClient httpClient, IOptions<SsGeCrawlerOption
 
             response.EnsureSuccessStatusCode();
 
-            return await response.Content.ReadAsStringAsync(cancellationToken);
+            return proxyTraffic is not null && options.Value.Evomi is { Enabled: true } evomi
+                ? await ReadLimitedAsync(
+                    response.Content, evomi.MaxResponseBytes, () => proxyTraffic.Received - trafficBefore, cancellationToken)
+                : await response.Content.ReadAsStringAsync(cancellationToken);
         }
         finally
         {
             _nextRequestAt = DateTime.UtcNow + options.Value.RequestDelay;
             _turn.Release();
+        }
+    }
+
+    /// <summary>
+    /// Reads the decoded body and stops when the request has taken more than the limit from the proxy.
+    /// </summary>
+    /// <param name="requestTraffic">Bytes of this request on the wire so far.</param>
+    private static async Task<string> ReadLimitedAsync(
+        HttpContent content, long limit, Func<long> requestTraffic, CancellationToken cancellationToken)
+    {
+        await using var stream = await content.ReadAsStreamAsync(cancellationToken);
+        using var body = new MemoryStream();
+        var buffer = new byte[16 * 1024];
+        while (true)
+        {
+            if (requestTraffic() > limit)
+            {
+                throw new ResponseTooLargeException(limit);
+            }
+
+            var read = await stream.ReadAsync(buffer, cancellationToken);
+            if (read == 0)
+            {
+                break;
+            }
+
+            body.Write(buffer, 0, read);
+        }
+
+        return GetEncoding(content.Headers.ContentType?.CharSet).GetString(body.GetBuffer(), 0, (int)body.Length);
+    }
+
+    private static Encoding GetEncoding(string? charSet)
+    {
+        try
+        {
+            return charSet is null ? Encoding.UTF8 : Encoding.GetEncoding(charSet.Trim('"'));
+        }
+        catch (ArgumentException)
+        {
+            return Encoding.UTF8;
         }
     }
 }

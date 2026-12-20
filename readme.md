@@ -48,6 +48,40 @@ dotnet run --project src/Laraue.Apps.RealEstate.ApiHost
 `TelegramHost` needs `Telegram__Token`. `WorkerHost` sends advertisements only when `Telegram__Token` and
 `Telegram__ChatId` are set.
 
+### How an ss.ge session ends
+
+The list is read with `order=1` (date descending), so it is sorted by the time a flat was published or moved up,
+newest first, and paid ads do not come first. A session reads pages until it meets a page whose flats were all
+ordered before the start of the previous session minus `SessionOverlap` (30 minutes). Everything after that page
+was seen already. The first session has no previous one and reads up to `MaxPagesPerSession` (100).
+A session that reaches the page limit before the previous session logs a warning: the flats on later pages are
+missed.
+
+There is no full pass over the whole list (more than 6,000 pages for Tbilisi). A seller who changes a price without
+moving the ad up is not seen again until the ad is moved up.
+
+### Evomi Core Residential for ss.ge
+
+Set `Crawlers__SsGe__Enabled=true` and `Crawlers__SsGe__Evomi__Enabled=true` in the
+crawler host to route ss.ge listing and detail requests through Evomi over HTTPS.
+Set `Crawlers__SsGe__Evomi__Username` and `Crawlers__SsGe__Evomi__Password` through
+the host's secret configuration. Use the base proxy password from Evomi. The
+crawler appends the country from `Crawlers__SsGe__Evomi__Country`, which defaults to
+`GE`. Override the HTTPS gateway with `Crawlers__SsGe__Evomi__Endpoint` if needed.
+See [Evomi country settings](https://docs.evomi.com/proxy-instructions/residential-proxies/geo-targetting/country/).
+
+Photo downloads in WorkerHost and tbilisi-rent.ge requests use their own clients.
+The proxy is off by default, and the existing crawler delay and backoff apply when enabled.
+
+Evomi bills by traffic, so the crawler counts it on the wire (encrypted and compressed, with headers,
+as the proxy bills it) and limits one request:
+
+- Metric `crawler_proxy_traffic_bytes_total{source="ss.ge", direction="sent|received"}` is the total
+  traffic of the proxy connections. A page takes about 50 KB, although the decoded HTML is several times bigger.
+- `Crawlers__SsGe__Evomi__MaxResponseBytes` (default 204800, 200 KB) is the most traffic one request may take.
+  A request over the limit is dropped while it is read, counted in
+  `crawler_page_failures_total{reason="too_large"}` and tried again after `PauseWhenUnreachable`.
+
 ## Tests
 
 ```bash

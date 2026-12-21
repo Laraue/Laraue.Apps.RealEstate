@@ -9,7 +9,8 @@ public sealed record ComparedFlat(
     string? Subdistrict,
     string? Condition,
     decimal? RenovationRating,
-    decimal SquareMeterPrice);
+    decimal SquareMeterPrice,
+    decimal Square);
 
 /// <summary>
 /// The flats a flat is compared with, and the area they are from.

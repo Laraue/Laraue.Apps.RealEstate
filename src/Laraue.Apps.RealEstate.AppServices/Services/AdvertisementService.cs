@@ -324,7 +324,7 @@ public sealed class AdvertisementService : IAdvertisementService
             .Where(x => (x.TextTags & DescriptionTags.RentedOut) == 0)
             .Where(x => districts.Contains(x.District!))
             .Select(x => new ComparedFlat(
-                x.Id, x.District, x.Subdistrict, x.Condition, x.RenovationRating, x.SquareMeterPrice))
+                x.Id, x.District, x.Subdistrict, x.Condition, x.RenovationRating, x.SquareMeterPrice, x.Square))
             .ToArrayAsync(cancellationToken);
 
         foreach (var advertisement in advertisements)
@@ -335,7 +335,8 @@ public sealed class AdvertisementService : IAdvertisementService
                 advertisement.Subdistrict,
                 advertisement.Condition,
                 advertisement.RenovationRating,
-                advertisement.SquareMeterPrice);
+                advertisement.SquareMeterPrice,
+                advertisement.Square);
 
             if (PeerSelector.Find(flat, flats) is not { } peers)
             {

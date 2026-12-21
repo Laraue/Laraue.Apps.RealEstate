@@ -16,7 +16,9 @@ public class DistrictScorerTests
                 i,
                 subdistricts[random.Next(subdistricts.Length)],
                 random.Next(2, 13) / 2m,
-                random.Next(20, 40) * 50m))
+                random.Next(20, 40) * 50m,
+                // sizes from 30 to 300 square meters, so a flat has peers in a window and not peers outside of it
+                random.Next(3, 31) * 10m))
             .ToArray();
     }
 
@@ -26,14 +28,21 @@ public class DistrictScorerTests
     private static Dictionary<long, decimal> Reference(DistrictFlat[] candidates, DistrictFlat[] subjects)
     {
         var compared = candidates
-            .Select(x => new ComparedFlat(x.Id, "Vake", x.Subdistrict, null, x.RenovationRating, x.SquareMeterPrice))
+            .Select(x => new ComparedFlat(
+                x.Id, "Vake", x.Subdistrict, null, x.RenovationRating, x.SquareMeterPrice, x.Square))
             .ToArray();
 
         var scores = new Dictionary<long, decimal>();
         foreach (var subject in subjects)
         {
             var flat = new ComparedFlat(
-                subject.Id, "Vake", subject.Subdistrict, null, subject.RenovationRating, subject.SquareMeterPrice);
+                subject.Id,
+                "Vake",
+                subject.Subdistrict,
+                null,
+                subject.RenovationRating,
+                subject.SquareMeterPrice,
+                subject.Square);
 
             if (PeerSelector.Find(flat, compared) is { } peers
                 && ValueScoreCalculator.Score(
@@ -71,7 +80,7 @@ public class DistrictScorerTests
     public void Score_ShouldSkipASubject_WhenItIsNotAmongTheCandidates()
     {
         var candidates = RandomFlats(new Random(7), 50);
-        var stranger = new DistrictFlat(9_999, "Vera", 4, 1_000);
+        var stranger = new DistrictFlat(9_999, "Vera", 4, 1_000, 60);
 
         var scores = DistrictScorer.Score(candidates, [stranger]);
 

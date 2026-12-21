@@ -132,6 +132,23 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
     }
 
     [Fact]
+    public async Task Recalculate_ShouldCompareFlatsOfASimilarSizeOnly_WhenTheSubdistrictHasFlatsOfManySizesAsync()
+    {
+        // six flats of 50 square meters are there, a flat of 200 is no peer of theirs and has none of its own size
+        var big = Flat("big", 100_000);
+        big.Square = 200;
+        DbContext.Advertisements.Add(big);
+        await DbContext.SaveChangesAsync();
+
+        var result = await _service.RecalculateAsync();
+
+        Assert.Equal(6, result.Scored);
+        Assert.Null((await GetAsync("big")).ValueScore);
+        // the six flats are compared with one another, the big flat is not in their pool
+        Assert.Equal(6, (await GetAsync("flat-0")).ValuePoolSize);
+    }
+
+    [Fact]
     public async Task Recalculate_ShouldNotScoreAFlat_WhenItsDescriptionWasNotReadAsync()
     {
         await DbContext.Advertisements

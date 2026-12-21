@@ -38,20 +38,11 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                 precision: 18,
                 scale: 4,
                 nullable: true);
-
-            migrationBuilder.CreateIndex(
-                name: "ix_advertisements_value_score",
-                table: "advertisements",
-                column: "value_score");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "ix_advertisements_value_score",
-                table: "advertisements");
-
             migrationBuilder.DropColumn(
                 name: "value_area",
                 table: "advertisements");

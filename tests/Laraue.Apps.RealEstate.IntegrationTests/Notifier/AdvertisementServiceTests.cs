@@ -349,6 +349,43 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
     }
 
     [Fact]
+    public async Task FindAdvertisement_ShownFlat_CarriesWhatTheModelSawOnEachPhotoAsync()
+    {
+        var id = await AddWithPhotosAsync(
+            "23",
+            (PhotoType.Kitchen, 5),
+            (PhotoType.FloorPlan, null),
+            (null, null));
+
+        var result = await _service.FindAdvertisementAsync(id);
+
+        var photos = result.Advertisement!.Images.ToArray();
+        Assert.Equal(
+            [(PhotoType.Kitchen, 5), (PhotoType.FloorPlan, null), (null, null)],
+            photos.Select(x => (x.Type, x.Grade)).ToArray());
+        Assert.Equal(
+            ["https://photos/23/0", "https://photos/23/1", "https://photos/23/2"],
+            photos.Select(x => x.Url).ToArray());
+    }
+
+    [Fact]
+    public async Task GetAdvertisements_PhotosDoNotCarryWhatTheModelSawAsync()
+    {
+        await AddWithPhotosAsync("24", (PhotoType.Kitchen, 5), (PhotoType.Bathroom, 4));
+
+        var result = await _service.GetAdvertisementsAsync(
+            Everything(new Filter { Areas = ["Vake"] }));
+
+        var photos = result.Data.Single().Images.ToArray();
+        Assert.Equal(2, photos.Length);
+        Assert.All(photos, x =>
+        {
+            Assert.Null(x.Type);
+            Assert.Null(x.Grade);
+        });
+    }
+
+    [Fact]
     public async Task Sitemap_ListsShownFlatsOnly_InIdOrderAsync()
     {
         var removed = await AddAsync("30", readyAt: Ready, deletedAt: Ready.AddDays(1));
@@ -366,6 +403,37 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
     }
 
     private static readonly DateTime Ready = new(2022, 01, 05, 0, 0, 0, DateTimeKind.Utc);
+
+    private async Task<long> AddWithPhotosAsync(
+        string sourceId,
+        params (PhotoType? Type, int? Grade)[] photos)
+    {
+        var advertisement = new Advertisement
+        {
+            UpdatedAt = Ready,
+            SourceId = sourceId,
+            CityId = 1,
+            Square = 40,
+            District = "Vake",
+            ReadyAt = Ready,
+            LinkedImages = photos
+                .Select((x, index) => new AdvertisementImage
+                {
+                    Image = new Image
+                    {
+                        Url = $"https://photos/{sourceId}/{index}",
+                        PhotoType = x.Type,
+                        Grade = x.Grade,
+                    },
+                })
+                .ToList(),
+        };
+        DbContext.Advertisements.Add(advertisement);
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        return advertisement.Id;
+    }
 
     private async Task<long> AddAsync(
         string sourceId,

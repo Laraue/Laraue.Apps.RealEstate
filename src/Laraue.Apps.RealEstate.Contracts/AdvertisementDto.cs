@@ -46,8 +46,12 @@ public sealed record AdvertisementDto
     /// </summary>
     public required bool IsTextAnalyzed { get; init; }
 
+    /// <summary>
+    /// The bits behind <see cref="Tags"/>. Not part of the JSON, and not <c>required</c>: the serializer refuses
+    /// a required property that it ignores.
+    /// </summary>
     [JsonIgnore]
-    public required DescriptionTags TextTags { get; init; }
+    public DescriptionTags TextTags { get; init; }
 
     public required DateTime UpdatedAt { get; init; }
     public required DateTime CrawledAt { get; init; }

@@ -1,5 +1,6 @@
 ﻿using System.Linq.Expressions;
 using Laraue.Apps.RealEstate.AppServices.Extensions;
+using Laraue.Apps.RealEstate.AppServices.ValueScoring;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.Contracts.Extensions;
 using Laraue.Apps.RealEstate.DataAccess;
@@ -38,6 +39,9 @@ public sealed class AdvertisementService : IAdvertisementService
             IsDesign = x.IsDesign,
             IsTextAnalyzed = x.TextAnalyzedAt != null,
             TextTags = x.TextTags,
+            ValuePercentile = x.ValuePercentile,
+            ValuePoolSize = x.ValuePoolSize,
+            ValueArea = x.ValueArea,
             ShortDescription = x.ShortDescription,
             MetroStations = x.TransportStops
                 .Select(y => new AdvertisementMetroStationDto
@@ -209,6 +213,11 @@ public sealed class AdvertisementService : IAdvertisementService
             AdvertisementsSort.TotalPrice => query.OrderBy(x => x.TotalPrice, filter.SortOrderBy),
             AdvertisementsSort.Square => query.OrderBy(x => x.Square, filter.SortOrderBy),
             AdvertisementsSort.RoomsCount => query.OrderBy(x => x.RoomsCount, filter.SortOrderBy),
+            // flats that are not ranked go last in both directions, the freshest first: before the first scores
+            // are calculated this is the whole list
+            AdvertisementsSort.BestValue => filter.SortOrderBy == SortOrder.Ascending
+                ? query.OrderBy(x => x.ValueScore == null).ThenBy(x => x.ValueScore).ThenByDescending(x => x.UpdatedAt)
+                : query.OrderBy(x => x.ValueScore == null).ThenByDescending(x => x.ValueScore).ThenByDescending(x => x.UpdatedAt),
             _ => throw new InvalidOperationException("Unknown SortBy"),
         };
         
@@ -298,13 +307,8 @@ public sealed class AdvertisementService : IAdvertisementService
         return await GetMainChartAsync(query);
     }
 
-    private const int MinComparedFlats = 5;
-    private const decimal ComparedGradeDistance = 1;
-
     /// <summary>
-    /// Compares each flat with the flats of the same area and finish: those with a close grade,
-    /// or, for a flat without a grade, those the seller describes the same way.
-    /// The subdistrict is used when it has enough such flats, otherwise the district.
+    /// Compares each flat with the flats of the same area and finish, see <see cref="PeerSelector"/>.
     /// </summary>
     private async Task EnrichMarketPrice(IList<AdvertisementDto> advertisements, CancellationToken cancellationToken)
     {
@@ -320,52 +324,30 @@ public sealed class AdvertisementService : IAdvertisementService
             .Where(x => (x.TextTags & DescriptionTags.RentedOut) == 0)
             .Where(x => districts.Contains(x.District!))
             .Select(x => new ComparedFlat(
-                x.Id, x.District!, x.Subdistrict, x.Condition, x.RenovationRating, x.SquareMeterPrice))
+                x.Id, x.District, x.Subdistrict, x.Condition, x.RenovationRating, x.SquareMeterPrice))
             .ToArrayAsync(cancellationToken);
 
         foreach (var advertisement in advertisements)
         {
-            var similar = flats
-                .Where(x => x.Id != advertisement.Id && x.District == advertisement.District)
-                .Where(x => HasSameFinish(advertisement, x))
-                .ToArray();
+            var flat = new ComparedFlat(
+                advertisement.Id,
+                advertisement.District,
+                advertisement.Subdistrict,
+                advertisement.Condition,
+                advertisement.RenovationRating,
+                advertisement.SquareMeterPrice);
 
-            var area = advertisement.Subdistrict;
-            var peers = similar.Where(x => x.Subdistrict == area).ToArray();
-            if (area is null || peers.Length < MinComparedFlats)
-            {
-                area = advertisement.District;
-                peers = similar;
-            }
-
-            if (peers.Length < MinComparedFlats)
+            if (PeerSelector.Find(flat, flats) is not { } peers)
             {
                 continue;
             }
 
             advertisement.PredictedMarketPrice = Math.Round(
-                peers.Select(x => x.SquareMeterPrice).Median() * advertisement.Square);
-            advertisement.ComparedFlatsCount = peers.Length;
-            advertisement.ComparedArea = area;
+                peers.Flats.Select(x => x.SquareMeterPrice).Median() * advertisement.Square);
+            advertisement.ComparedFlatsCount = peers.Flats.Count;
+            advertisement.ComparedArea = peers.Area;
         }
     }
-
-    private static bool HasSameFinish(AdvertisementDto advertisement, ComparedFlat other)
-    {
-        return advertisement.RenovationRating is { } grade
-            ? other.RenovationRating is { } otherGrade && Math.Abs(grade - otherGrade) <= ComparedGradeDistance
-            : other.RenovationRating is null
-                && advertisement.Condition is not null
-                && other.Condition == advertisement.Condition;
-    }
-
-    private sealed record ComparedFlat(
-        long Id,
-        string District,
-        string? Subdistrict,
-        string? Condition,
-        decimal? RenovationRating,
-        decimal SquareMeterPrice);
 
     private static Task<List<MainChartDayItemDto>> GetMainChartAsync(IQueryable<Advertisement> query)
     {

@@ -95,6 +95,56 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
     }
 
     [Theory]
+    [InlineData(SortOrder.Descending, "15,16,17,13,12")]
+    [InlineData(SortOrder.Ascending, "16,15,17,13,12")]
+    public async Task Advertisements_WithoutValueScore_AreListedLastInBestValueOrderAsync(SortOrder order, string expected)
+    {
+        // 15 is the best, 16 the worst; 17, 13 and 12 are not ranked and go last, the freshest update first
+        foreach (var (sourceId, score) in new[] { ("15", 0.9m), ("16", 0.2m), ("17", (decimal?)null) })
+        {
+            var flat = Flat(sourceId, pricePerMeter: 1000, grade: 4);
+            flat.ValueScore = score;
+            DbContext.Advertisements.Add(flat);
+        }
+
+        await DbContext.SaveChangesAsync();
+
+        var results = await _service.GetAdvertisementsAsync(
+            new AdvertisementsRequest
+            {
+                Filter = new Filter { SortBy = AdvertisementsSort.BestValue, SortOrderBy = order },
+                Pagination = new PaginationData { PerPage = 10 },
+            });
+
+        Assert.Equal(expected.Split(','), results.Data.Select(x => x.SourceId));
+    }
+
+    [Fact]
+    public async Task Advertisements_ShowTheValuePositionAsync()
+    {
+        var flat = Flat("18", pricePerMeter: 1000, grade: 4);
+        flat.ValueScore = 0.7m;
+        flat.ValuePercentile = 0.9m;
+        flat.ValuePoolSize = 25;
+        flat.ValueArea = "Saburtalo";
+        DbContext.Advertisements.Add(flat);
+        await DbContext.SaveChangesAsync();
+
+        var results = await _service.GetAdvertisementsAsync(
+            new AdvertisementsRequest
+            {
+                Filter = new Filter { SearchString = null, SortBy = AdvertisementsSort.BestValue, SortOrderBy = SortOrder.Descending },
+                Pagination = new PaginationData { PerPage = 10 },
+            });
+
+        var ranked = Assert.Single(results.Data, x => x.SourceId == "18");
+        Assert.Equal(0.9m, ranked.ValuePercentile);
+        Assert.Equal(25, ranked.ValuePoolSize);
+        Assert.Equal("Saburtalo", ranked.ValueArea);
+        Assert.All(results.Data.Where(x => x.SourceId != "18"), x => Assert.Null(x.ValuePercentile));
+    }
+
+    [Theory]
     [InlineData("saburt", null, "20")]
     [InlineData("chavchavadze quiet", null, "20")]
     [InlineData("100%", null, "")]

@@ -1,4 +1,5 @@
 using Laraue.Apps.RealEstate.AppServices.Services;
+using Laraue.Apps.RealEstate.AppServices.ValueScoring;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Apps.RealEstate.DataAccess.Storage;
@@ -83,6 +84,9 @@ services.AddHttpClient<RecognizeFlatsJob>((serviceProvider, client) =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 services.AddBackgroundJob<RecognizeFlatsJob, EmptyJobData>("RecognizeFlatsJob");
+
+services.AddScoped<IValueScoreService, ValueScoreService>();
+services.AddBackgroundJob<RecalculateValueScoresJob, EmptyJobData>("RecalculateValueScoresJob");
 
 services.AddBackgroundJob<CleanUnavailableLinksJob, EmptyJobData>("CleanUnavailableLinksJob");
 services.AddHttpClient<CleanUnavailableLinksJob>();

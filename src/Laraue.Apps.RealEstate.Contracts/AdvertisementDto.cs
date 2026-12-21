@@ -80,6 +80,22 @@ public sealed record AdvertisementDto
 
     public string? ComparedArea { get; set; }
 
+    /// <summary>
+    /// The share of the ranked flats of <see cref="ValueArea"/> that score lower than this one, from 0 to 1.
+    /// Null when the flat is not ranked: no grade, a risky description tag or too few flats to rank among.
+    /// </summary>
+    public decimal? ValuePercentile { get; init; }
+
+    /// <summary>
+    /// The number of ranked flats in <see cref="ValueArea"/>, this flat included.
+    /// </summary>
+    public int? ValuePoolSize { get; init; }
+
+    /// <summary>
+    /// The subdistrict, or the district when the subdistrict has too few ranked flats, the position is among.
+    /// </summary>
+    public string? ValueArea { get; init; }
+
     public required IEnumerable<AdvertisementMetroStationDto> MetroStations { get; init; }
     public required IEnumerable<AdvertisementImageDto> Images { get; init; }
 }

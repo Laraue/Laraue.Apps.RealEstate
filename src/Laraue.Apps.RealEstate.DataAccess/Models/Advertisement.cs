@@ -133,6 +133,30 @@ public sealed class Advertisement
     /// </summary>
     public int? TextModelVersion { get; set; }
 
+    /// <summary>
+    /// How good the flat is for its price, from 0 to 1: half the renovation grade, half how far the price is below
+    /// the price of similar flats. Null for a flat that is not ranked: no grade, a risky description tag, or too few
+    /// flats to compare with. Set by the worker, together with the other Value fields.
+    /// </summary>
+    public decimal? ValueScore { get; set; }
+
+    /// <summary>
+    /// The share of the flats in <see cref="ValueArea"/>, this one included, that have a lower score, from 0 to 1.
+    /// Null when the district has too few scored flats to rank among.
+    /// </summary>
+    public decimal? ValuePercentile { get; set; }
+
+    /// <summary>
+    /// The number of ranked flats in <see cref="ValueArea"/>, this flat included.
+    /// </summary>
+    public int? ValuePoolSize { get; set; }
+
+    /// <summary>
+    /// The subdistrict, or the district when the subdistrict has too few ranked flats, that the flat is ranked in.
+    /// </summary>
+    [MaxLength(200)]
+    public string? ValueArea { get; set; }
+
     public FlatType? FlatType { get; set; }
     
     public long? HouseId { get; set; }

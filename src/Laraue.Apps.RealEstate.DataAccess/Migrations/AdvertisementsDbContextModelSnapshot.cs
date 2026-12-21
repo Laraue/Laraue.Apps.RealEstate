@@ -184,6 +184,25 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<string>("ValueArea")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("value_area");
+
+                    b.Property<decimal?>("ValuePercentile")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("value_percentile");
+
+                    b.Property<int?>("ValuePoolSize")
+                        .HasColumnType("integer")
+                        .HasColumnName("value_pool_size");
+
+                    b.Property<decimal?>("ValueScore")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("value_score");
+
                     b.HasKey("Id")
                         .HasName("pk_advertisements");
 

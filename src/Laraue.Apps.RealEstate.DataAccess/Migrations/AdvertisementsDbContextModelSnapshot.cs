@@ -248,9 +248,6 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                     b.HasIndex("UpdatedAt")
                         .HasDatabaseName("ix_advertisements_updated_at");
 
-                    b.HasIndex("ValueScore")
-                        .HasDatabaseName("ix_advertisements_value_score");
-
                     b.HasIndex("SourceType", "SourceId")
                         .IsUnique()
                         .HasDatabaseName("ix_advertisements_source_type_source_id");

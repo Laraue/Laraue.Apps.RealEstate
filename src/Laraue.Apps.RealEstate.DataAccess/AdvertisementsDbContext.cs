@@ -81,7 +81,9 @@ public sealed class AdvertisementsDbContext : DbContext, IJobsDbContext, IInterc
             entity.HasIndex(x => x.SquareMeterPrice);
             entity.HasIndex(x => x.TotalPrice);
             entity.HasIndex(x => x.RenovationRating);
-            entity.HasIndex(x => x.ValueScore);
+            // The score has no index on purpose: the order puts the flats without a score last, which no plain index
+            // can serve, and an index on a column the worker rewrites every few minutes stops the cheap in-page
+            // updates and rewrites the row in every other index, the trigram one included.
 
             entity
                 .HasIndex(x => x.ShortDescription)

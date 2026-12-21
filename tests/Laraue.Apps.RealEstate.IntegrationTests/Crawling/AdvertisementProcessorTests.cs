@@ -84,6 +84,17 @@ public class AdvertisementProcessorTests : TestWithDatabase
         Assert.Equal("tskneti hwy", saved.Street);
     }
     [Fact]
+    public async Task Process_FlatWithRussianArea_IsSavedWithEnglishDistrictAndSubdistrict()
+    {
+        await ProcessAsync(Flat with { District = "Сабуртало" }, Flat with { Id = "2", District = "Vake-Saburtalo", Subdistrict = "Saburtalo" });
+        DbContext.ChangeTracker.Clear();
+
+        var areas = await DbContext.Advertisements.Select(x => new { x.District, x.Subdistrict }).Distinct().ToArrayAsync();
+
+        Assert.Equal(("Vake-Saburtalo", "Saburtalo"), (Assert.Single(areas).District, areas[0].Subdistrict));
+    }
+
+    [Fact]
     public async Task Process_KnownFlatWithSameDescription_KeepsTextTags()
     {
         await ProcessAsync(Flat with { ShortDescription = "Urgent sale" });

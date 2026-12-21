@@ -52,4 +52,20 @@ public class FlatRatingTests
     {
         Assert.Equal(expected, FlatRating.IsUnfinished(condition, buildingStatus));
     }
+
+    [Fact]
+    public void Calculate_WhenDescriptionSaysNotBuilt_LowersConfidenceAndKeepsGrade()
+    {
+        var photos = new[]
+        {
+            Photo(PhotoType.Kitchen, 5), Photo(PhotoType.Bathroom, 4),
+            Photo(PhotoType.Room, 5), Photo(PhotoType.Hallway, 4),
+        };
+
+        var rating = FlatRating.Calculate(photos, DescriptionTags.NotBuiltYet | DescriptionTags.UrgentSale);
+
+        Assert.Equal(4.5m, rating.Grade);
+        Assert.Equal(RatingConfidence.Low, rating.Confidence);
+        Assert.Equal(RatingConfidence.High, FlatRating.Calculate(photos, DescriptionTags.UrgentSale).Confidence);
+    }
 }

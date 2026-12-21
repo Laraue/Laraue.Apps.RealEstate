@@ -43,8 +43,10 @@ public sealed record FlatRating(decimal? Grade, RatingConfidence Confidence, boo
     /// <summary>
     /// Each kind of room is averaged first, so ten photos of one bedroom do not
     /// outweigh the only photo of the kitchen.
+    /// The description of a flat that is not built yet lowers the confidence to Low, whatever the photos show:
+    /// they may be renderings, and the listed condition may say the opposite.
     /// </summary>
-    public static FlatRating Calculate(IEnumerable<PhotoRecognition> photos)
+    public static FlatRating Calculate(IEnumerable<PhotoRecognition> photos, DescriptionTags tags = DescriptionTags.None)
     {
         var graded = photos
             .Where(x => x.Grade is not null && IsRoom(x.Type))
@@ -60,7 +62,8 @@ public sealed record FlatRating(decimal? Grade, RatingConfidence Confidence, boo
             / rooms.Sum(room => Weights[room.Key]);
 
         var wetRooms = rooms.Count(x => x.Key is PhotoType.Kitchen or PhotoType.Bathroom);
-        var confidence = wetRooms == 2 && graded.Length >= 4 ? RatingConfidence.High
+        var confidence = tags.HasFlag(DescriptionTags.NotBuiltYet) ? RatingConfidence.Low
+            : wetRooms == 2 && graded.Length >= 4 ? RatingConfidence.High
             : wetRooms > 0 ? RatingConfidence.Medium
             : RatingConfidence.Low;
 

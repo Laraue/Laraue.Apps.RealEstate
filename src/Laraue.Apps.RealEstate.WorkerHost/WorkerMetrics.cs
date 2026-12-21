@@ -55,6 +55,8 @@ public sealed class WorkerMetrics : IDisposable
     private readonly Counter<long> _flats;
     private readonly Counter<long> _photos;
     private readonly Counter<long> _pauses;
+    private readonly Counter<long> _texts;
+    private readonly Counter<long> _textTags;
     private readonly Counter<long> _photosChecked;
     private readonly Counter<long> _photosRemoved;
     private readonly Counter<long> _flatsArchived;
@@ -76,6 +78,8 @@ public sealed class WorkerMetrics : IDisposable
         _photos = _meter.CreateCounter<long>("recognition.photos", description: "Photos taken by the grading job, by result");
         _pauses = _meter.CreateCounter<long>(
             "recognition.pauses", description: "Times grading paused because photos were not received");
+        _texts = _meter.CreateCounter<long>("recognition.texts", description: "Descriptions tagged by the grading job");
+        _textTags = _meter.CreateCounter<long>("recognition.text_tags", description: "Descriptions tagged by the grading job, by tag found");
         _photosChecked = _meter.CreateCounter<long>("cleanup.photos_checked", description: "Old photos checked");
         _photosRemoved = _meter.CreateCounter<long>("cleanup.photos_removed", description: "Photos removed because they are gone");
         _flatsArchived = _meter.CreateCounter<long>("cleanup.flats_archived", description: "Flats archived because they have no photos");
@@ -92,6 +96,7 @@ public sealed class WorkerMetrics : IDisposable
                 Flats("ready", s.Ready),
                 Flats("graded", s.Graded),
                 Flats("waiting", s.Waiting),
+                Flats("text_waiting", s.TextWaiting),
             };
         }, description: "Flats in the database by state, active ones are not archived");
         _meter.CreateObservableGauge("photos", () => ReadSnapshot().Photos, description: "Photos in the database");
@@ -130,6 +135,15 @@ public sealed class WorkerMetrics : IDisposable
             PhotoResult.NotReceived => "not_received",
             _ => throw new ArgumentOutOfRangeException(nameof(result), result, null),
         }));
+    }
+
+    public void TextTagged(DescriptionTags tags)
+    {
+        _texts.Add(1);
+        foreach (var tag in Enum.GetValues<DescriptionTags>().Where(x => x != DescriptionTags.None && tags.HasFlag(x)))
+        {
+            _textTags.Add(1, new KeyValuePair<string, object?>("tag", tag.ToName()));
+        }
     }
 
     public void RecognitionPaused() => _pauses.Add(1);
@@ -171,6 +185,7 @@ public sealed class WorkerMetrics : IDisposable
                     Ready = g.LongCount(x => x.DeletedAt == null && x.ReadyAt != null),
                     Graded = g.LongCount(x => x.DeletedAt == null && x.RenovationRating != null),
                     Waiting = g.LongCount(x => x.DeletedAt == null && x.PredictedAt == null),
+                    TextWaiting = g.LongCount(x => x.DeletedAt == null && x.TextAnalyzedAt == null),
                     LastGraded = g.Max(x => (DateTime?)x.PredictedAt),
                 })
                 // one row without a filter: the order only keeps EF from warning about First without OrderBy
@@ -191,6 +206,7 @@ public sealed class WorkerMetrics : IDisposable
                 Ready = flats?.Ready ?? 0,
                 Graded = flats?.Graded ?? 0,
                 Waiting = flats?.Waiting ?? 0,
+                TextWaiting = flats?.TextWaiting ?? 0,
                 LastNewBySource = lastNew.Select(x => new SourceTime(SourceName(x.Source), ToSeconds(x.LastNew))).ToArray(),
                 LastGradedSeconds = ToSeconds(flats?.LastGraded),
                 Photos = dbContext.Images.LongCount(),
@@ -242,6 +258,8 @@ public sealed class WorkerMetrics : IDisposable
         public long Graded { get; init; }
 
         public long Waiting { get; init; }
+
+        public long TextWaiting { get; init; }
 
         public long Photos { get; init; }
 

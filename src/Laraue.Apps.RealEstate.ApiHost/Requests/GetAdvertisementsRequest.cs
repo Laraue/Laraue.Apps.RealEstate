@@ -27,6 +27,13 @@ public sealed record GetAdvertisementsRequest : IPaginatedRequest, IValidatableO
                 [$"{nameof(Pagination)}.{nameof(PaginationData.PerPage)}"]);
         }
 
+        if (Filter.Tags is not null && !DescriptionTagExtensions.TryParse(Filter.Tags, out _))
+        {
+            yield return new ValidationResult(
+                "Tags should be names of description tags",
+                [$"{nameof(Filter)}.{nameof(Filter.Tags)}"]);
+        }
+
         if (Pagination.Page < 0)
         {
             yield return new ValidationResult(
@@ -84,4 +91,15 @@ public class Filter
     public string? SearchString { get; init; }
 
     public IList<string>? Areas { get; init; }
+
+    /// <summary>
+    /// Leave out the flats whose description is not tagged yet or says something risky: not built, installments,
+    /// extras priced separately, rented out.
+    /// </summary>
+    public bool Trusted { get; init; }
+
+    /// <summary>
+    /// Only flats that have all of these tags, by name: <c>owner_direct</c>.
+    /// </summary>
+    public IList<string>? Tags { get; init; }
 }

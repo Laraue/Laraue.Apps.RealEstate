@@ -118,6 +118,21 @@ public sealed class Advertisement
     /// </summary>
     public bool IsDesign { get; set; }
 
+    /// <summary>
+    /// Facts the description states, set together with <see cref="TextAnalyzedAt"/>.
+    /// </summary>
+    public DescriptionTags TextTags { get; set; }
+
+    /// <summary>
+    /// When the description was tagged, null until then and after the description changes.
+    /// </summary>
+    public DateTime? TextAnalyzedAt { get; set; }
+
+    /// <summary>
+    /// The version of the text model that set <see cref="TextTags"/>.
+    /// </summary>
+    public int? TextModelVersion { get; set; }
+
     public FlatType? FlatType { get; set; }
     
     public long? HouseId { get; set; }

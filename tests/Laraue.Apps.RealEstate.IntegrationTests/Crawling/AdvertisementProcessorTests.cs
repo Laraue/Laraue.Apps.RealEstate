@@ -83,4 +83,42 @@ public class AdvertisementProcessorTests : TestWithDatabase
         Assert.Null(saved.HouseId);
         Assert.Equal("tskneti hwy", saved.Street);
     }
+    [Fact]
+    public async Task Process_KnownFlatWithSameDescription_KeepsTextTags()
+    {
+        await ProcessAsync(Flat with { ShortDescription = "Urgent sale" });
+        await MarkTextAnalyzedAsync();
+
+        await ProcessAsync(Flat with { ShortDescription = "Urgent sale", TotalPrice = 90_000 });
+        DbContext.ChangeTracker.Clear();
+
+        var saved = await DbContext.Advertisements.SingleAsync();
+        Assert.Equal(DescriptionTags.UrgentSale, saved.TextTags);
+        Assert.NotNull(saved.TextAnalyzedAt);
+        Assert.Equal(1, saved.TextModelVersion);
+    }
+
+    [Fact]
+    public async Task Process_KnownFlatWithChangedDescription_ResetsTextTags()
+    {
+        await ProcessAsync(Flat with { ShortDescription = "Urgent sale" });
+        await MarkTextAnalyzedAsync();
+
+        await ProcessAsync(Flat with { ShortDescription = "Rented out" });
+        DbContext.ChangeTracker.Clear();
+
+        var saved = await DbContext.Advertisements.SingleAsync();
+        Assert.Equal(DescriptionTags.None, saved.TextTags);
+        Assert.Null(saved.TextAnalyzedAt);
+        Assert.Null(saved.TextModelVersion);
+    }
+
+    private async Task MarkTextAnalyzedAsync()
+    {
+        await DbContext.Advertisements.ExecuteUpdateAsync(update => update
+            .SetProperty(x => x.TextTags, DescriptionTags.UrgentSale)
+            .SetProperty(x => x.TextAnalyzedAt, DateTime.UtcNow)
+            .SetProperty(x => x.TextModelVersion, 1));
+        DbContext.ChangeTracker.Clear();
+    }
 }

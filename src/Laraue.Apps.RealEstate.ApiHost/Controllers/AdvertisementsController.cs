@@ -45,6 +45,8 @@ public sealed class AdvertisementsController : ControllerBase
                SearchString = request.Filter.SearchString,
                Areas = request.Filter.Areas,
                CityId = request.Filter.CityId,
+               Trusted = request.Filter.Trusted,
+               Tags = DescriptionTagExtensions.TryParse(request.Filter.Tags ?? [], out var tags) ? tags : DescriptionTags.None,
             },
             Pagination = new PaginationData
             {

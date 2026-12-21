@@ -50,6 +50,16 @@ public class Filter
     public string? SearchString { get; init; }
 
     /// <summary>
+    /// Only flats whose description is tagged and has none of <see cref="DescriptionTagExtensions.Risky"/>.
+    /// </summary>
+    public bool Trusted { get; init; }
+
+    /// <summary>
+    /// Only flats that have all of these tags.
+    /// </summary>
+    public DescriptionTags Tags { get; init; }
+
+    /// <summary>
     /// Districts or subdistricts, a flat in any of them matches.
     /// </summary>
     public IList<string>? Areas { get; init; }

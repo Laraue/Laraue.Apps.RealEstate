@@ -17,28 +17,28 @@ public interface IPhotoRecognizer
     /// Recognize an image file, null when it can't be read as an image.
     /// </summary>
     PhotoRecognition? Recognize(byte[] file);
+
+    /// <summary>
+    /// Frees the model while there is nothing to recognize. The next photo loads it again.
+    /// </summary>
+    void Release();
 }
 
 /// <summary>
-/// Runs renovation.onnx on CPU. Register as a singleton.
+/// Runs renovation.onnx on CPU. Register as a singleton. The model is loaded by the first photo and kept
+/// until <see cref="Release"/>, so it takes no memory while the worker has nothing to grade.
 /// </summary>
 public sealed class PhotoRecognizer : IPhotoRecognizer, IDisposable
 {
     private const int Size = 336;
 
-    private readonly InferenceSession _session;
+    private readonly RecognitionOptions _options;
+    private readonly Lock _lock = new();
+    private InferenceSession? _session;
 
     public PhotoRecognizer(IOptions<RecognitionOptions> options)
     {
-        using var sessionOptions = new SessionOptions
-        {
-            IntraOpNumThreads = options.Value.Threads,
-            InterOpNumThreads = 1,
-            // the arena keeps the peak memory reserved, the server has little of it
-            EnableCpuMemArena = false,
-        };
-
-        _session = new InferenceSession(options.Value.ModelPath, sessionOptions);
+        _options = options.Value;
     }
 
     public PhotoRecognition? Recognize(byte[] file)
@@ -50,7 +50,13 @@ public sealed class PhotoRecognizer : IPhotoRecognizer, IDisposable
         }
 
         var input = NamedOnnxValue.CreateFromTensor("pixels", new DenseTensor<float>(pixels, [1, 3, Size, Size]));
-        using var outputs = _session.Run([input], ["type", "grade"]);
+        IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs;
+        lock (_lock)
+        {
+            outputs = (_session ??= Load()).Run([input], ["type", "grade"]);
+        }
+
+        using var _ = outputs;
 
         var probabilities = outputs.First(x => x.Name == "type").AsEnumerable<float>().ToArray();
         var type = (PhotoType)Array.IndexOf(probabilities, probabilities.Max());
@@ -100,8 +106,27 @@ public sealed class PhotoRecognizer : IPhotoRecognizer, IDisposable
         return pixels;
     }
 
-    public void Dispose()
+    public void Release()
     {
-        _session.Dispose();
+        lock (_lock)
+        {
+            _session?.Dispose();
+            _session = null;
+        }
+    }
+
+    public void Dispose() => Release();
+
+    private InferenceSession Load()
+    {
+        using var sessionOptions = new SessionOptions
+        {
+            IntraOpNumThreads = _options.Threads,
+            InterOpNumThreads = 1,
+            // the arena keeps the peak memory reserved, the server has little of it
+            EnableCpuMemArena = false,
+        };
+
+        return new InferenceSession(_options.ModelPath, sessionOptions);
     }
 }

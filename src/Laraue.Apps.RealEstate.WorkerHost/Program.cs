@@ -59,13 +59,23 @@ services.AddScoped<IPublicAdvertisementsPicker, PublicAdvertisementsPicker>();
 services.AddOptions<RecognitionOptions>()
     .Bind(builder.Configuration.GetRequiredSection("Recognition"))
     .Validate(
-        o => !string.IsNullOrEmpty(o.ModelPath)
+        // the model is loaded by the first photo, so a wrong path is found here and not in the middle of the night
+        o => File.Exists(o.ModelPath)
             && !string.IsNullOrEmpty(o.UserAgent)
             && o.Threads > 0
             && o.RequestDelay > TimeSpan.Zero,
         "Every setting of Recognition is required")
     .ValidateOnStart();
 services.AddSingleton<IPhotoRecognizer, PhotoRecognizer>();
+
+// Configure text recognition
+services.AddOptions<TextRecognitionOptions>()
+    .Bind(builder.Configuration.GetRequiredSection("TextRecognition"))
+    .Validate(
+        o => File.Exists(o.ModelPath) && o.Version > 0 && o.Threads > 0,
+        "Every setting of TextRecognition is required, and the model file must exist")
+    .ValidateOnStart();
+services.AddSingleton<IDescriptionTagger, DescriptionTagger>();
 services.AddHttpClient<RecognizeFlatsJob>((serviceProvider, client) =>
 {
     var options = serviceProvider.GetRequiredService<IOptions<RecognitionOptions>>().Value;

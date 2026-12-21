@@ -146,6 +146,99 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
         Assert.Null(results.Data.Single(x => x.SourceId == "40").PredictedMarketPrice);
     }
 
+    [Fact]
+    public async Task Advertisements_WhenFlatIsRentedOut_AreNotComparedWithItAsync()
+    {
+        for (var i = 0; i < 6; i++)
+        {
+            DbContext.Advertisements.Add(Flat($"3{i}", pricePerMeter: 1000, grade: 4));
+        }
+
+        // a flat with a tenant is sold at an investor's price
+        DbContext.Advertisements.Add(Flat("39", pricePerMeter: 5000, grade: 4, DescriptionTags.RentedOut));
+        await DbContext.SaveChangesAsync();
+
+        var results = await _service.GetAdvertisementsAsync(Everything());
+
+        var flat = results.Data.Single(x => x.SourceId == "30");
+        Assert.Equal(1000 * 50, flat.PredictedMarketPrice);
+        Assert.Equal(5, flat.ComparedFlatsCount);
+    }
+
+    [Fact]
+    public async Task Advertisements_AreShownWithTheTagsOfTheirDescriptionAsync()
+    {
+        DbContext.Advertisements.Add(Flat("30", 1000, 4, DescriptionTags.UrgentSale | DescriptionTags.RentedOut));
+        DbContext.Advertisements.Add(Flat("31", 1000, 4, analyzed: false));
+        await DbContext.SaveChangesAsync();
+
+        var results = await _service.GetAdvertisementsAsync(Everything());
+
+        var tagged = results.Data.Single(x => x.SourceId == "30");
+        Assert.Equal(["urgent_sale", "rented_out"], tagged.Tags.Order().Reverse());
+        Assert.True(tagged.IsTextAnalyzed);
+        Assert.False(results.Data.Single(x => x.SourceId == "31").IsTextAnalyzed);
+    }
+
+    [Fact]
+    public async Task Advertisements_WhenTrusted_LeaveOutRiskyAndUnanalyzedFlatsAsync()
+    {
+        DbContext.Advertisements.AddRange(
+            Flat("30", 1000, 4, DescriptionTags.None),
+            Flat("31", 1000, 4, DescriptionTags.UrgentSale | DescriptionTags.OwnerDirect),
+            Flat("32", 1000, 4, DescriptionTags.RentedOut),
+            Flat("33", 1000, 4, DescriptionTags.FurnitureIncluded | DescriptionTags.NotBuiltYet),
+            Flat("34", 1000, 4, DescriptionTags.InstallmentPlan),
+            Flat("35", 1000, 4, DescriptionTags.ExtrasPricedSeparately),
+            Flat("36", 1000, 4, analyzed: false));
+        await DbContext.SaveChangesAsync();
+
+        var results = await _service.GetAdvertisementsAsync(Everything(new Filter { Trusted = true, Areas = ["Saburtalo"] }));
+
+        Assert.Equal(["30", "31"], results.Data.Select(x => x.SourceId).Order());
+    }
+
+    [Fact]
+    public async Task Advertisements_WhenTagsAreAsked_HaveAllOfThemAsync()
+    {
+        DbContext.Advertisements.AddRange(
+            Flat("30", 1000, 4, DescriptionTags.OwnerDirect),
+            Flat("31", 1000, 4, DescriptionTags.OwnerDirect | DescriptionTags.FurnitureIncluded),
+            Flat("32", 1000, 4, DescriptionTags.FurnitureIncluded));
+        await DbContext.SaveChangesAsync();
+
+        var results = await _service.GetAdvertisementsAsync(Everything(new Filter
+        {
+            Areas = ["Saburtalo"],
+            Tags = DescriptionTags.OwnerDirect | DescriptionTags.FurnitureIncluded,
+        }));
+
+        Assert.Equal("31", Assert.Single(results.Data).SourceId);
+    }
+
+    private static AdvertisementsRequest Everything(Filter? filter = null)
+    {
+        return new AdvertisementsRequest
+        {
+            Filter = filter ?? new Filter { Areas = ["Saburtalo"] },
+            Pagination = new PaginationData { PerPage = 20 },
+        };
+    }
+
+    private static Advertisement Flat(
+        string sourceId,
+        decimal pricePerMeter,
+        decimal grade,
+        DescriptionTags tags = DescriptionTags.None,
+        bool analyzed = true)
+    {
+        var flat = Flat(sourceId, pricePerMeter, grade);
+        flat.TextTags = tags;
+        flat.TextAnalyzedAt = analyzed ? flat.UpdatedAt : null;
+
+        return flat;
+    }
+
     private static Advertisement Flat(string sourceId, decimal pricePerMeter, decimal grade)
     {
         var date = new DateTime(2022, 01, 05, 0, 0, 0, DateTimeKind.Utc);

@@ -55,4 +55,21 @@ public sealed class GetAdvertisementsRequestTests
         var error = Assert.Single(Validate(request));
         Assert.Contains("Page", error.ErrorMessage);
     }
+
+    [Fact]
+    public void Validate_AcceptsTagNames()
+    {
+        var request = new GetAdvertisementsRequest { Filter = new Filter { Tags = ["owner_direct", "rented_out"] }, Pagination = new PaginationData { PerPage = 21 } };
+
+        Assert.Empty(Validate(request));
+    }
+
+    [Fact]
+    public void Validate_RejectsAnUnknownTag()
+    {
+        var request = new GetAdvertisementsRequest { Filter = new Filter { Tags = ["owner_direct", "cheap"] }, Pagination = new PaginationData { PerPage = 21 } };
+
+        var error = Assert.Single(Validate(request));
+        Assert.Contains("Filter.Tags", error.MemberNames);
+    }
 }

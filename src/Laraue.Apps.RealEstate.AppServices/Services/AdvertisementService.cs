@@ -245,7 +245,22 @@ public sealed class AdvertisementService : IAdvertisementService
 
         if (advertisement is not null)
         {
-            return new AdvertisementLookup(AdvertisementLookupStatus.Found, advertisement);
+            // the photos of one flat carry what the model saw on them, the list's photos do not
+            var photos = await _dbContext.AdvertisementImages
+                .AsNoTracking()
+                .Where(x => x.AdvertisementId == id)
+                .OrderBy(x => x.ImageId)
+                .Select(x => new AdvertisementImageDto
+                {
+                    Url = x.Image.Url,
+                    Type = x.Image.PhotoType,
+                    Grade = x.Image.Grade,
+                })
+                .ToListAsync(cancellationToken);
+
+            return new AdvertisementLookup(
+                AdvertisementLookupStatus.Found,
+                advertisement with { Images = photos });
         }
 
         var isRemoved = await _dbContext.Advertisements

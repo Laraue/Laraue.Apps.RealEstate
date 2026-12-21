@@ -11,10 +11,12 @@ namespace Laraue.Apps.RealEstate.ApiHost.Controllers;
 public sealed class AdvertisementsController : ControllerBase
 {
    private readonly IAdvertisementService _service;
+   private readonly IAdvertisementStatsService _statsService;
 
-   public AdvertisementsController(IAdvertisementService service)
+   public AdvertisementsController(IAdvertisementService service, IAdvertisementStatsService statsService)
    {
       _service = service;
+      _statsService = statsService;
    }
 
    [HttpPost("list")]
@@ -60,6 +62,12 @@ public sealed class AdvertisementsController : ControllerBase
    public Task<IList<AreaDto>> GetAreasAsync(CancellationToken cancellationToken)
    {
       return _service.GetAreasAsync(cancellationToken);
+   }
+
+   [HttpGet("stats")]
+   public Task<AdvertisementStatsDto> GetStatsAsync(CancellationToken cancellationToken)
+   {
+      return _statsService.GetStatsAsync(cancellationToken);
    }
 
    [HttpGet("chart")]

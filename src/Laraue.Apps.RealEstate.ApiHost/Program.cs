@@ -27,6 +27,7 @@ services.AddDbContext<AdvertisementsDbContext>(s =>
 services.AddScoped<IHousesStorage, HousesService>();
 services.AddScoped<IAdvertisementService, AdvertisementService>();
 services.AddSingleton<IMetroStationsStorage, MetroStationsStorage>();
+services.AddSingleton<IAdvertisementStatsService, AdvertisementStatsService>();
 
 builder.Logging.ClearProviders().AddJsonConsole();
 

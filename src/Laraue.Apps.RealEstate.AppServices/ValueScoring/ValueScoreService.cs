@@ -1,6 +1,7 @@
 using Laraue.Apps.RealEstate.AppServices.Extensions;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
+using Laraue.Apps.RealEstate.DataAccess.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Laraue.Apps.RealEstate.AppServices.ValueScoring;
@@ -23,14 +24,52 @@ public interface IValueScoreService
 
 public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValueScoreService
 {
+    /// <summary>
+    /// The flats saved in one round trip to the database.
+    /// </summary>
+    private const int SaveBatchSize = 500;
+
+    /// <summary>
+    /// A flat is compared and ranked only with the flats of its district, so the districts are done one by one: the
+    /// flats held in memory are those of one district, not all of them, and a flat is compared with no flats of
+    /// other districts.
+    /// </summary>
     public async Task<ValueScoreResult> RecalculateAsync(CancellationToken cancellationToken = default)
+    {
+        // a flat that is off sale, not ready or without a district can't be ranked and loses what it had
+        var updated = await dbContext.Advertisements
+            .Where(x => x.ValueScore != null && (x.ReadyAt == null || x.DeletedAt != null || x.District == null))
+            .ExecuteUpdateAsync(update => update
+                    .SetProperty(x => x.ValueScore, (decimal?)null)
+                    .SetProperty(x => x.ValuePercentile, (decimal?)null)
+                    .SetProperty(x => x.ValuePoolSize, (int?)null)
+                    .SetProperty(x => x.ValueArea, (string?)null),
+                cancellationToken);
+
+        var districts = await dbContext.Advertisements
+            .Where(x => x.ReadyAt != null && x.DeletedAt == null && x.District != null)
+            .Select(x => x.District!)
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+
+        var scored = 0;
+        foreach (var district in districts)
+        {
+            var result = await RecalculateDistrictAsync(district, cancellationToken);
+            scored += result.Scored;
+            updated += result.Updated;
+        }
+
+        return new ValueScoreResult(scored, updated);
+    }
+
+    private async Task<ValueScoreResult> RecalculateDistrictAsync(string district, CancellationToken cancellationToken)
     {
         var rows = await dbContext.Advertisements
             .AsNoTracking()
-            .Where(x => (x.ReadyAt != null && x.DeletedAt == null) || x.ValueScore != null)
+            .Where(x => x.District == district && x.ReadyAt != null && x.DeletedAt == null)
             .Select(x => new Row(
                 x.Id,
-                x.ReadyAt != null && x.DeletedAt == null,
                 x.District,
                 x.Subdistrict,
                 x.Condition,
@@ -45,10 +84,10 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
         var positions = ValueRanking.Rank(
             rows
                 .Where(x => scores.ContainsKey(x.Id))
-                .Select(x => new ScoredFlat(x.Id, x.District!, x.Subdistrict, scores[x.Id]))
+                .Select(x => new ScoredFlat(x.Id, district, x.Subdistrict, scores[x.Id]))
                 .ToArray());
 
-        var updated = 0;
+        var changed = new List<(Row Row, Saved Current)>();
         foreach (var row in rows)
         {
             var current = scores.TryGetValue(row.Id, out var score)
@@ -57,23 +96,49 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
                     : new Saved(score, null, null, null)
                 : new Saved(null, null, null, null);
 
-            if (current == row.Saved)
+            if (current != row.Saved)
             {
-                continue;
+                changed.Add((row, current));
             }
-
-            await dbContext.Advertisements
-                .Where(x => x.Id == row.Id)
-                .ExecuteUpdateAsync(update => update
-                        .SetProperty(x => x.ValueScore, current.Score)
-                        .SetProperty(x => x.ValuePercentile, current.Percentile)
-                        .SetProperty(x => x.ValuePoolSize, current.PoolSize)
-                        .SetProperty(x => x.ValueArea, current.Area),
-                    cancellationToken);
-            updated++;
         }
 
-        return new ValueScoreResult(scores.Count, updated);
+        foreach (var batch in changed.Chunk(SaveBatchSize))
+        {
+            await SaveAsync(batch, cancellationToken);
+        }
+
+        return new ValueScoreResult(scores.Count, changed.Count);
+    }
+
+    /// <summary>
+    /// Saves the four fields of the flats and nothing else, in one round trip. Flats the context tracks are forgotten
+    /// first, so the context must hold no unsaved changes: the service is meant for a scope of its own.
+    /// </summary>
+    private async Task SaveAsync(IEnumerable<(Row Row, Saved Current)> batch, CancellationToken cancellationToken)
+    {
+        dbContext.ChangeTracker.Clear();
+
+        foreach (var (row, current) in batch)
+        {
+            // the flat is attached as it is saved now, so the fields that change are the only ones written
+            var flat = new Advertisement
+            {
+                Id = row.Id,
+                ValueScore = row.Saved.Score,
+                ValuePercentile = row.Saved.Percentile,
+                ValuePoolSize = row.Saved.PoolSize,
+                ValueArea = row.Saved.Area,
+            };
+            dbContext.Attach(flat);
+
+            flat.ValueScore = current.Score;
+            flat.ValuePercentile = current.Percentile;
+            flat.ValuePoolSize = current.PoolSize;
+            flat.ValueArea = current.Area;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.ChangeTracker.Clear();
     }
 
     /// <summary>
@@ -83,7 +148,7 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
     private static Dictionary<long, decimal> Score(Row[] rows)
     {
         var compared = rows
-            .Where(x => x.IsOnSale && x.District is not null && x.SquareMeterPrice > 0)
+            .Where(x => x.SquareMeterPrice > 0)
             // a flat with a tenant is sold for its income, its price says nothing about the price of an empty one
             .Where(x => (x.TextTags & DescriptionTags.RentedOut) == 0)
             .Select(x => new ComparedFlat(
@@ -94,8 +159,7 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
 
         foreach (var row in rows)
         {
-            if (!row.IsOnSale
-                || row.RenovationRating is not { } grade
+            if (row.RenovationRating is not { } grade
                 || row.SquareMeterPrice <= 0
                 // the risk is not known until the description is read
                 || !row.IsTextAnalyzed
@@ -126,7 +190,6 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
 
     private sealed record Row(
         long Id,
-        bool IsOnSale,
         string? District,
         string? Subdistrict,
         string? Condition,

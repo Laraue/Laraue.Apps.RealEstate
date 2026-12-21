@@ -27,14 +27,15 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
         DbContext.SaveChanges();
     }
 
-    private static Advertisement Flat(string sourceId, decimal price)
+    private static Advertisement Flat(
+        string sourceId, decimal price, string district = "Vake", string subdistrict = "Saburtalo")
     {
         return new Advertisement
         {
             SourceId = sourceId,
             CityId = 1,
-            District = "Vake",
-            Subdistrict = "Saburtalo",
+            District = district,
+            Subdistrict = subdistrict,
             Square = 50,
             TotalPrice = price,
             RoomsCount = 2,
@@ -209,5 +210,59 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
         await _service.RecalculateAsync();
 
         Assert.Equal(withTenant, (await GetAsync("flat-0")).ValueScore);
+    }
+
+    [Fact]
+    public async Task Recalculate_ShouldRankEachDistrictAloneAsync()
+    {
+        // the flats of another district cost much more, they must not change the position of the flats of Vake
+        for (var i = 0; i < 6; i++)
+        {
+            DbContext.Advertisements.Add(Flat($"old-{i}", 500_000 + i * 10_000, "Old Tbilisi", "Sololaki"));
+        }
+
+        await DbContext.SaveChangesAsync();
+
+        var result = await _service.RecalculateAsync();
+
+        Assert.Equal(12, result.Scored);
+        var vake = await GetAsync("flat-0");
+        var old = await GetAsync("old-0");
+        Assert.Equal(6, vake.ValuePoolSize);
+        Assert.Equal(6, old.ValuePoolSize);
+        Assert.Equal("Saburtalo", vake.ValueArea);
+        Assert.Equal("Sololaki", old.ValueArea);
+        // the same positions as when Vake is alone: the cheapest flat of its district is the best of it
+        Assert.Equal(0.8333m, vake.ValuePercentile);
+        Assert.Equal(0.8333m, old.ValuePercentile);
+    }
+
+    [Fact]
+    public async Task Recalculate_ShouldTakeAwayTheScore_WhenTheFlatHasNoDistrictAsync()
+    {
+        await _service.RecalculateAsync();
+        await DbContext.Advertisements
+            .Where(x => x.SourceId == "flat-0")
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.District, (string?)null));
+
+        await _service.RecalculateAsync();
+
+        Assert.Null((await GetAsync("flat-0")).ValueScore);
+    }
+
+    [Fact]
+    public async Task Recalculate_ShouldSaveEveryFlat_WhenTheyDoNotFitInOneBatchAsync()
+    {
+        const int count = 1_200;
+        DbContext.Advertisements.AddRange(
+            Enumerable.Range(0, count).Select(i => Flat($"many-{i}", 100_000 + i * 100, "Didube", "Didube")));
+        await DbContext.SaveChangesAsync();
+
+        var result = await _service.RecalculateAsync();
+
+        Assert.Equal(count + 6, result.Scored);
+        Assert.Equal(count + 6, result.Updated);
+        Assert.Equal(count + 6, await DbContext.Advertisements.CountAsync(x => x.ValueScore != null));
+        Assert.Equal(0, (await _service.RecalculateAsync()).Updated);
     }
 }

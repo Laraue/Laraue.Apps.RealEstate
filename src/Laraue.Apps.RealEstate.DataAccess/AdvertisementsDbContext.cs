@@ -81,7 +81,8 @@ public sealed class AdvertisementsDbContext : DbContext, IJobsDbContext, IInterc
             entity.HasIndex(x => x.SquareMeterPrice);
             entity.HasIndex(x => x.TotalPrice);
             entity.HasIndex(x => x.RenovationRating);
-            
+            entity.HasIndex(x => x.ValueScore);
+
             entity
                 .HasIndex(x => x.ShortDescription)
                 .HasMethod("gin")

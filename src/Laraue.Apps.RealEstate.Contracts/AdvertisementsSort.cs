@@ -8,4 +8,9 @@ public enum AdvertisementsSort
     TotalPrice,
     RenovationRating,
     RoomsCount,
+
+    /// <summary>
+    /// By the value score: the grade and the price against similar flats. Flats that are not ranked go last.
+    /// </summary>
+    BestValue,
 }

@@ -74,6 +74,7 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
                 x.Condition,
                 x.RenovationRating,
                 x.SquareMeterPrice,
+                x.Square,
                 x.TextAnalyzedAt != null,
                 x.TextTags,
                 new Saved(x.ValueScore, x.ValuePercentile, x.ValuePoolSize, x.ValueArea)))
@@ -165,7 +166,8 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
 
     private static DistrictFlat ToDistrictFlat(Row row)
     {
-        return new DistrictFlat(row.Id, row.Subdistrict, row.RenovationRating!.Value, row.SquareMeterPrice);
+        return new DistrictFlat(
+            row.Id, row.Subdistrict, row.RenovationRating!.Value, row.SquareMeterPrice, row.Square);
     }
 
     private sealed record Saved(decimal? Score, decimal? Percentile, int? PoolSize, string? Area);
@@ -177,6 +179,7 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
         string? Condition,
         decimal? RenovationRating,
         decimal SquareMeterPrice,
+        decimal Square,
         bool IsTextAnalyzed,
         DescriptionTags TextTags,
         Saved Saved);

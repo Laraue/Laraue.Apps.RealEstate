@@ -1,0 +1,74 @@
+[
+  {
+    "text": "Urgent sale! Price is negotiable, the owner leaves the country next week. No agents, direct from the owner.",
+    "probabilities": {
+      "not_built_yet": 0.153885,
+      "installment_plan": 0.019813,
+      "extras_priced_separately": 0.004572,
+      "urgent_sale": 0.006663,
+      "owner_direct": 0.073469,
+      "rented_out": 0.013912,
+      "furniture_included": 0.00893
+    }
+  },
+  {
+    "text": "Срочно продается квартира с мебелью и техникой. Собственник, без посредников.\n\n  Звоните   в любое время.",
+    "probabilities": {
+      "not_built_yet": 0.005447,
+      "installment_plan": 0.003943,
+      "extras_priced_separately": 0.010901,
+      "urgent_sale": 0.947016,
+      "owner_direct": 0.652171,
+      "rented_out": 0.219758,
+      "furniture_included": 0.999139
+    }
+  },
+  {
+    "text": "ბინა იყიდება, მშენებლობა დასრულდება 2027 წელს. განვადება 24 თვით, ავტოსადგომი ცალკე ფასად.",
+    "probabilities": {
+      "not_built_yet": 0.991318,
+      "installment_plan": 0.569365,
+      "extras_priced_separately": 0.010791,
+      "urgent_sale": 0.009933,
+      "owner_direct": 0.018866,
+      "rented_out": 0.002357,
+      "furniture_included": 0.020514
+    }
+  },
+  {
+    "text": "Flat is rented out until June, tenants pay 600$ a month. Furniture is included in the price.",
+    "probabilities": {
+      "not_built_yet": 0.11353,
+      "installment_plan": 0.052387,
+      "extras_priced_separately": 0.004677,
+      "urgent_sale": 0.006846,
+      "owner_direct": 0.032886,
+      "rented_out": 0.01308,
+      "furniture_included": 0.028569
+    }
+  },
+  {
+    "text": "Quiet street, bright rooms, close to the metro station.",
+    "probabilities": {
+      "not_built_yet": 0.024533,
+      "installment_plan": 0.011112,
+      "extras_priced_separately": 0.003333,
+      "urgent_sale": 0.007526,
+      "owner_direct": 0.015781,
+      "rented_out": 0.019883,
+      "furniture_included": 0.00451
+    }
+  },
+  {
+    "text": "",
+    "probabilities": {
+      "not_built_yet": 0.013811,
+      "installment_plan": 0.006973,
+      "extras_priced_separately": 0.001965,
+      "urgent_sale": 0.010574,
+      "owner_direct": 0.007124,
+      "rented_out": 0.00935,
+      "furniture_included": 0.012966
+    }
+  }
+]

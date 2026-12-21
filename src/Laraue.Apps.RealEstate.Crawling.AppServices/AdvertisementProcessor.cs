@@ -104,6 +104,14 @@ public sealed class AdvertisementProcessor(
         model.RoomsCount = parsed.RoomsCount;
         model.FloorNumber = parsed.FloorNumber;
         model.TotalFloorsNumber = parsed.TotalFloorsNumber;
+        // the tags describe the text, so another text needs new ones
+        if (model.ShortDescription != parsed.ShortDescription)
+        {
+            model.TextTags = DescriptionTags.None;
+            model.TextAnalyzedAt = null;
+            model.TextModelVersion = null;
+        }
+
         model.ShortDescription = parsed.ShortDescription;
         model.UpdatedAt = parsed.UpdatedAt;
         model.PublishedAt = parsed.PublishedAt;

@@ -1,4 +1,6 @@
-﻿namespace Laraue.Apps.RealEstate.Contracts;
+﻿using System.Text.Json.Serialization;
+
+namespace Laraue.Apps.RealEstate.Contracts;
 
 public sealed record AdvertisementDto
 {
@@ -32,6 +34,20 @@ public sealed record AdvertisementDto
     public required RatingConfidence RatingConfidence { get; init; }
 
     public required bool IsDesign { get; init; }
+
+    /// <summary>
+    /// The tags set by the description, as the model calls them (<c>rented_out</c>). Empty when none is set,
+    /// and also while <see cref="IsTextAnalyzed"/> is false.
+    /// </summary>
+    public IReadOnlyList<string> Tags => TextTags.ToNames();
+
+    /// <summary>
+    /// False until the description is tagged: no tags then does not mean a clean description.
+    /// </summary>
+    public required bool IsTextAnalyzed { get; init; }
+
+    [JsonIgnore]
+    public required DescriptionTags TextTags { get; init; }
 
     public required DateTime UpdatedAt { get; init; }
     public required DateTime CrawledAt { get; init; }

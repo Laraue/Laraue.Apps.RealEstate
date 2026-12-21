@@ -159,6 +159,18 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("subdistrict");
 
+                    b.Property<DateTime?>("TextAnalyzedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("text_analyzed_at");
+
+                    b.Property<int?>("TextModelVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("text_model_version");
+
+                    b.Property<long>("TextTags")
+                        .HasColumnType("bigint")
+                        .HasColumnName("text_tags");
+
                     b.Property<int>("TotalFloorsNumber")
                         .HasColumnType("integer")
                         .HasColumnName("total_floors_number");
@@ -207,6 +219,9 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
 
                     b.HasIndex("SquareMeterPrice")
                         .HasDatabaseName("ix_advertisements_square_meter_price");
+
+                    b.HasIndex("TextAnalyzedAt")
+                        .HasDatabaseName("ix_advertisements_text_analyzed_at");
 
                     b.HasIndex("TotalPrice")
                         .HasDatabaseName("ix_advertisements_total_price");

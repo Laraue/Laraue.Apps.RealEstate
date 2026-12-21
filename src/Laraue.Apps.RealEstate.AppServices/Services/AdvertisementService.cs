@@ -36,6 +36,8 @@ public sealed class AdvertisementService : IAdvertisementService
             RenovationRating = x.RenovationRating,
             RatingConfidence = x.RatingConfidence,
             IsDesign = x.IsDesign,
+            IsTextAnalyzed = x.TextAnalyzedAt != null,
+            TextTags = x.TextTags,
             ShortDescription = x.ShortDescription,
             MetroStations = x.TransportStops
                 .Select(y => new AdvertisementMetroStationDto
@@ -176,6 +178,16 @@ public sealed class AdvertisementService : IAdvertisementService
             query = query.Where(x => filter.Areas.Contains(x.District!) || filter.Areas.Contains(x.Subdistrict!));
         }
 
+        if (filter.Trusted)
+        {
+            query = query.Where(x => x.TextAnalyzedAt != null && (x.TextTags & DescriptionTagExtensions.Risky) == 0);
+        }
+
+        if (filter.Tags != DescriptionTags.None)
+        {
+            query = query.Where(x => (x.TextTags & filter.Tags) == filter.Tags);
+        }
+
         // each word has to be found in the address or in the description
         foreach (var word in (filter.SearchString ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -303,6 +315,8 @@ public sealed class AdvertisementService : IAdvertisementService
 
         var flats = await _dbContext.Advertisements
             .Where(x => x.ReadyAt != null && x.DeletedAt == null)
+            // a flat with a tenant is sold for its income, its price says nothing about the price of an empty one
+            .Where(x => (x.TextTags & DescriptionTags.RentedOut) == 0)
             .Where(x => districts.Contains(x.District!))
             .Select(x => new ComparedFlat(
                 x.Id, x.District!, x.Subdistrict, x.Condition, x.RenovationRating, x.SquareMeterPrice))

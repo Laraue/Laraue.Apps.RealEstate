@@ -41,6 +41,11 @@ public static class AdvertisementDtoExtensions
         {
             result.AppendLine($"Состояние по объявлению: {advertisement.Condition}");
         }
+        if (advertisement.Tags.Count > 0)
+        {
+            result.AppendLine($"Отметки: {string.Join(", ", advertisement.TextTags.ToRussianNames())}");
+        }
+
         result.AppendLine($"Обновлено: {advertisement.UpdatedAt.ToTbilisiDateTime():G}");
         
         result.AppendLine("Метро:");

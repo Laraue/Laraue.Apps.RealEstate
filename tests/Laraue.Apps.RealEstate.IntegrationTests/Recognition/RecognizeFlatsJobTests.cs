@@ -42,8 +42,33 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
     /// </summary>
     private sealed class Recognizer : IPhotoRecognizer
     {
+        public int Released { get; private set; }
+
         public PhotoRecognition Recognize(byte[] file) => new(PhotoType.Kitchen, file[0]);
+
+        public void Release() => Released++;
     }
+
+    /// <summary>
+    /// A description that says "urgent" is an urgent sale, one that says "furniture" has furniture.
+    /// </summary>
+    private sealed class Tagger : IDescriptionTagger
+    {
+        public int Version { get; init; } = 1;
+
+        public int Calls { get; private set; }
+
+        public DescriptionTags Tag(string? description)
+        {
+            Calls++;
+
+            return (description?.Contains("urgent") == true ? DescriptionTags.UrgentSale : DescriptionTags.None)
+                | (description?.Contains("furniture") == true ? DescriptionTags.FurnitureIncluded : DescriptionTags.None);
+        }
+    }
+
+    private readonly Recognizer _recognizer = new();
+    private readonly Tagger _tagger = new();
 
     private sealed class Photos : HttpMessageHandler
     {
@@ -60,11 +85,12 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
         }
     }
 
-    private Task RunAsync()
+    private Task RunAsync(Tagger? tagger = null)
     {
         var job = new RecognizeFlatsJob(
             DbContext,
-            new Recognizer(),
+            _recognizer,
+            tagger ?? _tagger,
             new HttpClient(new Photos()),
             Options.Create(new RecognitionOptions
             {
@@ -85,18 +111,27 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
         await AddFlatAsync(id, condition: null, photos);
     }
 
-    private async Task AddFlatAsync(string id, string? condition, string[] photos)
+    private async Task AddFlatAsync(
+        string id,
+        string? condition,
+        string[] photos,
+        string? description = null,
+        Action<Advertisement>? configure = null)
     {
-        DbContext.Advertisements.Add(new Advertisement
+        var flat = new Advertisement
         {
             SourceId = id,
             CityId = 1,
             Condition = condition,
+            ShortDescription = description,
             UpdatedAt = new DateTime(2026, 01, 01, 0, 0, 0, DateTimeKind.Utc),
             LinkedImages = photos
                 .Select(x => new AdvertisementImage { Image = new Image { Url = "https://photos/" + x } })
                 .ToList(),
-        });
+        };
+
+        configure?.Invoke(flat);
+        DbContext.Advertisements.Add(flat);
 
         await DbContext.SaveChangesAsync();
         DbContext.ChangeTracker.Clear();
@@ -175,5 +210,137 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
         Assert.Equal(1, _collector.Get("flats|state=waiting"));
         Assert.Equal(5, _collector.Get("photos"));
         Assert.True(_collector.Get("recognition.last_flat.timestamp") > 0);
+    }
+
+    [Fact]
+    public async Task Job_TagsDescriptionTogetherWithTheGrade()
+    {
+        await AddFlatAsync("1", null, ["4"], "urgent sale with furniture");
+
+        await RunAsync();
+        DbContext.ChangeTracker.Clear();
+
+        var flat = await DbContext.Advertisements.SingleAsync();
+        Assert.Equal(DescriptionTags.UrgentSale | DescriptionTags.FurnitureIncluded, flat.TextTags);
+        Assert.NotNull(flat.TextAnalyzedAt);
+        Assert.Equal(1, flat.TextModelVersion);
+        Assert.NotNull(flat.ReadyAt);
+        Assert.Equal(1, _collector.Get("recognition.texts"));
+        Assert.Equal(1, _collector.Get("recognition.text_tags|tag=urgent_sale"));
+        Assert.Equal(1, _collector.Get("recognition.text_tags|tag=furniture_included"));
+    }
+
+    [Fact]
+    public async Task Job_WhenFlatIsUnfinished_StillTagsDescription()
+    {
+        await AddFlatAsync("1", "White Frame", ["6"], "urgent");
+
+        await RunAsync();
+        DbContext.ChangeTracker.Clear();
+
+        Assert.Equal(DescriptionTags.UrgentSale, (await DbContext.Advertisements.SingleAsync()).TextTags);
+    }
+
+    [Fact]
+    public async Task Job_WhenPhotoIsNotReceived_DoesNotSaveTags()
+    {
+        await AddFlatAsync("1", null, ["3", "busy"], "urgent");
+
+        await RunAsync();
+        DbContext.ChangeTracker.Clear();
+
+        var flat = await DbContext.Advertisements.SingleAsync();
+        Assert.Null(flat.TextAnalyzedAt);
+        Assert.Equal(DescriptionTags.None, flat.TextTags);
+        Assert.Equal(0, _collector.Get("recognition.texts"));
+    }
+
+    [Fact]
+    public async Task Job_WhenDescriptionIsTaggedByTheSameModel_KeepsTheTags()
+    {
+        // a re-crawl with the same description resets the grade but keeps the tags
+        await AddFlatAsync("1", null, ["4"], "urgent", flat =>
+        {
+            flat.TextTags = DescriptionTags.OwnerDirect;
+            flat.TextAnalyzedAt = new DateTime(2026, 01, 01, 0, 0, 0, DateTimeKind.Utc);
+            flat.TextModelVersion = 1;
+        });
+
+        await RunAsync();
+        DbContext.ChangeTracker.Clear();
+
+        Assert.Equal(DescriptionTags.OwnerDirect, (await DbContext.Advertisements.SingleAsync()).TextTags);
+        Assert.Equal(0, _tagger.Calls);
+        Assert.Equal(0, _collector.Get("recognition.texts"));
+    }
+
+    [Fact]
+    public async Task Job_TagsFlatsThatAreShownAlready_WithoutHidingThem()
+    {
+        var readyAt = new DateTime(2026, 01, 01, 0, 0, 0, DateTimeKind.Utc);
+        await AddFlatAsync("1", null, [], "urgent", flat =>
+        {
+            flat.PredictedAt = readyAt;
+            flat.ReadyAt = readyAt;
+            flat.RenovationRating = 5;
+        });
+        await AddFlatAsync("2", null, [], "urgent", flat =>
+        {
+            flat.PredictedAt = readyAt;
+            flat.ReadyAt = readyAt;
+            flat.DeletedAt = readyAt;
+        });
+
+        await RunAsync();
+        DbContext.ChangeTracker.Clear();
+
+        var flats = await DbContext.Advertisements.OrderBy(x => x.SourceId).ToListAsync();
+        Assert.Equal(DescriptionTags.UrgentSale, flats[0].TextTags);
+        Assert.Equal(readyAt, flats[0].ReadyAt);
+        Assert.Equal(5, flats[0].RenovationRating);
+        // archived flats are not worth the time
+        Assert.Null(flats[1].TextAnalyzedAt);
+        Assert.Equal(1, _collector.Get("recognition.texts"));
+    }
+
+    [Fact]
+    public async Task Job_WhenModelFileIsNewer_TagsAgain()
+    {
+        await AddFlatAsync("1", null, [], "urgent furniture", flat =>
+        {
+            flat.PredictedAt = flat.ReadyAt = new DateTime(2026, 01, 01, 0, 0, 0, DateTimeKind.Utc);
+            flat.TextTags = DescriptionTags.UrgentSale;
+            flat.TextAnalyzedAt = new DateTime(2026, 01, 01, 0, 0, 0, DateTimeKind.Utc);
+            flat.TextModelVersion = 1;
+        });
+
+        await RunAsync(new Tagger { Version = 2 });
+        DbContext.ChangeTracker.Clear();
+
+        var flat = await DbContext.Advertisements.SingleAsync();
+        Assert.Equal(DescriptionTags.UrgentSale | DescriptionTags.FurnitureIncluded, flat.TextTags);
+        Assert.Equal(2, flat.TextModelVersion);
+    }
+
+    [Fact]
+    public async Task Job_WhenNothingIsLeft_ReleasesThePhotoModel()
+    {
+        await AddFlatAsync("1", null, ["4"]);
+
+        await RunAsync();
+
+        Assert.Equal(1, _recognizer.Released);
+    }
+
+    [Fact]
+    public async Task Gauges_ShouldShowFlatsWithoutTags()
+    {
+        await AddFlatAsync("1", null, ["4"], "urgent");
+        await AddFlatAsync("2", null, ["busy"], "urgent");
+
+        await RunAsync();
+
+        // flat 1 is tagged, flat 2 waits for its photos
+        Assert.Equal(1, _collector.Get("flats|state=text_waiting"));
     }
 }

@@ -116,8 +116,9 @@ public sealed class AdvertisementProcessor(
         model.UpdatedAt = parsed.UpdatedAt;
         model.PublishedAt = parsed.PublishedAt;
         model.FlatType = parsed.FlatType;
-        model.District = parsed.District;
-        model.Subdistrict = parsed.Subdistrict;
+        var area = AreaNames.Normalize(parsed.District, parsed.Subdistrict);
+        model.District = area.District;
+        model.Subdistrict = area.Subdistrict;
         model.Street = parsed.Street;
         model.Latitude = parsed.Latitude;
         model.Longitude = parsed.Longitude;

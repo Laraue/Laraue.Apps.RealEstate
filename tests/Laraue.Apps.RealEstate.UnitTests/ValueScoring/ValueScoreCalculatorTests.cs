@@ -22,11 +22,20 @@ public class ValueScoreCalculatorTests
     }
 
     [Theory]
-    [InlineData(30)]
-    [InlineData(10)]
+    [InlineData(60)]
+    [InlineData(51)]
     public void Score_ShouldNotGrow_WhenPriceIsBelowTheBiggestDiscount(decimal price)
     {
         Assert.Equal(1, ValueScoreCalculator.Score(6, price, 100));
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(30)]
+    [InlineData(1)]
+    public void Score_ShouldBeNull_WhenPriceIsSuspiciouslyLow(decimal price)
+    {
+        Assert.Null(ValueScoreCalculator.Score(6, price, 100));
     }
 
     [Theory]

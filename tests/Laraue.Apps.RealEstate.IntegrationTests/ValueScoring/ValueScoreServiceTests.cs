@@ -117,6 +117,21 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
     }
 
     [Fact]
+    public async Task Recalculate_ShouldNotScoreAFlat_WhenItsPriceIsSuspiciouslyLowAsync()
+    {
+        // far more than half below the five others
+        await DbContext.Advertisements
+            .Where(x => x.SourceId == "flat-0")
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.TotalPrice, 40_000m).SetProperty(y => y.SquareMeterPrice, 800m));
+
+        var result = await _service.RecalculateAsync();
+
+        Assert.Equal(5, result.Scored);
+        Assert.Null((await GetAsync("flat-0")).ValueScore);
+        Assert.NotNull((await GetAsync("flat-1")).ValueScore);
+    }
+
+    [Fact]
     public async Task Recalculate_ShouldNotScoreAFlat_WhenItsDescriptionWasNotReadAsync()
     {
         await DbContext.Advertisements

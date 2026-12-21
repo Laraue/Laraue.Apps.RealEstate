@@ -1,4 +1,3 @@
-using Laraue.Apps.RealEstate.AppServices.Extensions;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Apps.RealEstate.DataAccess.Models;
@@ -145,45 +144,28 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
     /// Scores the flats that can be ranked: on sale, graded, with a description that was read and carries no risky
     /// tag, and with enough similar flats to compare the price with.
     /// </summary>
-    private static Dictionary<long, decimal> Score(Row[] rows)
+    private static IReadOnlyDictionary<long, decimal> Score(Row[] rows)
     {
-        var compared = rows
-            .Where(x => x.SquareMeterPrice > 0)
+        var graded = rows.Where(x => x is { RenovationRating: not null, SquareMeterPrice: > 0 }).ToArray();
+
+        var candidates = graded
             // a flat with a tenant is sold for its income, its price says nothing about the price of an empty one
             .Where(x => (x.TextTags & DescriptionTags.RentedOut) == 0)
-            .Select(x => new ComparedFlat(
-                x.Id, x.District, x.Subdistrict, x.Condition, x.RenovationRating, x.SquareMeterPrice))
+            .Select(ToDistrictFlat)
             .ToArray();
 
-        var scores = new Dictionary<long, decimal>();
+        var subjects = graded
+            // the risk is not known until the description is read
+            .Where(x => x.IsTextAnalyzed && (x.TextTags & DescriptionTagExtensions.Risky) == 0)
+            .Select(ToDistrictFlat)
+            .ToArray();
 
-        foreach (var row in rows)
-        {
-            if (row.RenovationRating is not { } grade
-                || row.SquareMeterPrice <= 0
-                // the risk is not known until the description is read
-                || !row.IsTextAnalyzed
-                || (row.TextTags & DescriptionTagExtensions.Risky) != 0)
-            {
-                continue;
-            }
+        return DistrictScorer.Score(candidates, subjects);
+    }
 
-            var flat = new ComparedFlat(
-                row.Id, row.District, row.Subdistrict, row.Condition, grade, row.SquareMeterPrice);
-
-            if (PeerSelector.Find(flat, compared) is not { } peers)
-            {
-                continue;
-            }
-
-            var median = peers.Flats.Select(x => x.SquareMeterPrice).Median();
-            if (ValueScoreCalculator.Score(grade, row.SquareMeterPrice, median) is { } score)
-            {
-                scores[row.Id] = score;
-            }
-        }
-
-        return scores;
+    private static DistrictFlat ToDistrictFlat(Row row)
+    {
+        return new DistrictFlat(row.Id, row.Subdistrict, row.RenovationRating!.Value, row.SquareMeterPrice);
     }
 
     private sealed record Saved(decimal? Score, decimal? Percentile, int? PoolSize, string? Area);

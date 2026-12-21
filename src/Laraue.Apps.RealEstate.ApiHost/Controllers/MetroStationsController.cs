@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Laraue.Apps.RealEstate.ApiHost.Controllers;
 
+// ApiController makes the action part of the OpenAPI document the frontend's client is generated from
+[ApiController]
 [Route("api/metro-stations")]
 public class MetroStationsController : ControllerBase
 {

@@ -1,3 +1,4 @@
+using Laraue.Apps.RealEstate.ApiHost;
 using Laraue.Apps.RealEstate.AppServices.Services;
 using Laraue.Apps.RealEstate.AppServices.TransportStops;
 using Laraue.Apps.RealEstate.Contracts;
@@ -11,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var services = builder.Services;
 
-services.AddControllers();
+services.AddControllers().AddStrictJsonNumbers();
 services.AddEndpointsApiExplorer();
 services.AddOpenApi();
 services.AddHealthChecks();

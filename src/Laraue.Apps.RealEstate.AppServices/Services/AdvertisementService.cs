@@ -213,10 +213,11 @@ public sealed class AdvertisementService : IAdvertisementService
             AdvertisementsSort.TotalPrice => query.OrderBy(x => x.TotalPrice, filter.SortOrderBy),
             AdvertisementsSort.Square => query.OrderBy(x => x.Square, filter.SortOrderBy),
             AdvertisementsSort.RoomsCount => query.OrderBy(x => x.RoomsCount, filter.SortOrderBy),
-            // flats that are not ranked go last in both directions
+            // flats that are not ranked go last in both directions, the freshest first: before the first scores
+            // are calculated this is the whole list
             AdvertisementsSort.BestValue => filter.SortOrderBy == SortOrder.Ascending
-                ? query.OrderBy(x => x.ValueScore == null).ThenBy(x => x.ValueScore)
-                : query.OrderBy(x => x.ValueScore == null).ThenByDescending(x => x.ValueScore),
+                ? query.OrderBy(x => x.ValueScore == null).ThenBy(x => x.ValueScore).ThenByDescending(x => x.UpdatedAt)
+                : query.OrderBy(x => x.ValueScore == null).ThenByDescending(x => x.ValueScore).ThenByDescending(x => x.UpdatedAt),
             _ => throw new InvalidOperationException("Unknown SortBy"),
         };
         

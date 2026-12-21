@@ -95,11 +95,11 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
     }
 
     [Theory]
-    [InlineData(SortOrder.Descending, "15,16,12,13,17")]
-    [InlineData(SortOrder.Ascending, "16,15,12,13,17")]
+    [InlineData(SortOrder.Descending, "15,16,17,13,12")]
+    [InlineData(SortOrder.Ascending, "16,15,17,13,12")]
     public async Task Advertisements_WithoutValueScore_AreListedLastInBestValueOrderAsync(SortOrder order, string expected)
     {
-        // 15 is the best, 16 the worst; 17, 12 and 13 are not ranked and go last, the oldest update first
+        // 15 is the best, 16 the worst; 17, 13 and 12 are not ranked and go last, the freshest update first
         foreach (var (sourceId, score) in new[] { ("15", 0.9m), ("16", 0.2m), ("17", (decimal?)null) })
         {
             var flat = Flat(sourceId, pricePerMeter: 1000, grade: 4);

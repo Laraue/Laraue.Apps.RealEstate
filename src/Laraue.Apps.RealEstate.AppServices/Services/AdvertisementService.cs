@@ -212,7 +212,8 @@ public sealed class AdvertisementService : IAdvertisementService
             _ => throw new InvalidOperationException("Unknown SortBy"),
         };
         
-        orderedQuery = orderedQuery.ThenBy(x => x.UpdatedAt);
+        // split queries repeat the paging for each collection: without a unique order a tie could page differently
+        orderedQuery = orderedQuery.ThenBy(x => x.UpdatedAt).ThenBy(x => x.Id);
         
         var result = await orderedQuery
             .Select(AdvertisementProjection)

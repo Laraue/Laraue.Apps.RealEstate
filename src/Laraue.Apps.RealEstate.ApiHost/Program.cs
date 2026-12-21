@@ -17,7 +17,10 @@ services.AddOpenApi();
 services.AddHealthChecks();
 
 services.AddDbContext<AdvertisementsDbContext>(s =>
-    s.UseNpgsql(builder.Configuration.GetConnectionString("Postgre"))
+    // the flat list loads the photos and the metro stops of each flat: in one query they multiply each other's rows
+    s.UseNpgsql(
+            builder.Configuration.GetConnectionString("Postgre"),
+            npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
         .UseSnakeCaseNamingConvention());
 
 services.AddScoped<IHousesStorage, HousesService>();

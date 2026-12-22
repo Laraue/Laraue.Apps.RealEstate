@@ -1,74 +1,162 @@
 [
   {
     "text": "Urgent sale! Price is negotiable, the owner leaves the country next week. No agents, direct from the owner.",
+    "square": 50,
     "probabilities": {
-      "not_built_yet": 0.153885,
-      "installment_plan": 0.019813,
-      "extras_priced_separately": 0.004572,
-      "urgent_sale": 0.006663,
-      "owner_direct": 0.073469,
-      "rented_out": 0.013912,
-      "furniture_included": 0.00893
+      "not_a_flat": 0.019226,
+      "area_not_all_living": 0.000566,
+      "not_built_yet": 0.12583,
+      "installment_plan": 0.02638,
+      "extras_priced_separately": 0.005271,
+      "rented_out": 0.006455,
+      "no_flat_info": 0.369107,
+      "owner_direct": 0.120268,
+      "urgent_sale": 0.005302,
+      "furniture_included": 0.010017
     }
   },
   {
     "text": "Срочно продается квартира с мебелью и техникой. Собственник, без посредников.\n\n  Звоните   в любое время.",
+    "square": 62.5,
     "probabilities": {
-      "not_built_yet": 0.005447,
-      "installment_plan": 0.003943,
-      "extras_priced_separately": 0.010901,
-      "urgent_sale": 0.947016,
-      "owner_direct": 0.652171,
-      "rented_out": 0.219758,
-      "furniture_included": 0.999139
+      "not_a_flat": 0.005341,
+      "area_not_all_living": 0.000249,
+      "not_built_yet": 0.003625,
+      "installment_plan": 0.003487,
+      "extras_priced_separately": 0.009563,
+      "rented_out": 0.106776,
+      "no_flat_info": 0.085834,
+      "owner_direct": 0.796928,
+      "urgent_sale": 0.956277,
+      "furniture_included": 0.999285
     }
   },
   {
     "text": "ბინა იყიდება, მშენებლობა დასრულდება 2027 წელს. განვადება 24 თვით, ავტოსადგომი ცალკე ფასად.",
+    "square": 45,
     "probabilities": {
-      "not_built_yet": 0.991318,
-      "installment_plan": 0.569365,
-      "extras_priced_separately": 0.010791,
-      "urgent_sale": 0.009933,
-      "owner_direct": 0.018866,
-      "rented_out": 0.002357,
-      "furniture_included": 0.020514
+      "not_a_flat": 0.017214,
+      "area_not_all_living": 0.000669,
+      "not_built_yet": 0.989622,
+      "installment_plan": 0.758983,
+      "extras_priced_separately": 0.019136,
+      "rented_out": 0.00173,
+      "no_flat_info": 0.897218,
+      "owner_direct": 0.023124,
+      "urgent_sale": 0.00801,
+      "furniture_included": 0.032532
     }
   },
   {
     "text": "Flat is rented out until June, tenants pay 600$ a month. Furniture is included in the price.",
+    "square": 70,
     "probabilities": {
-      "not_built_yet": 0.11353,
-      "installment_plan": 0.052387,
-      "extras_priced_separately": 0.004677,
-      "urgent_sale": 0.006846,
-      "owner_direct": 0.032886,
-      "rented_out": 0.01308,
-      "furniture_included": 0.028569
+      "not_a_flat": 0.019456,
+      "area_not_all_living": 0.001031,
+      "not_built_yet": 0.065655,
+      "installment_plan": 0.026879,
+      "extras_priced_separately": 0.003847,
+      "rented_out": 0.006623,
+      "no_flat_info": 0.304465,
+      "owner_direct": 0.039922,
+      "urgent_sale": 0.006329,
+      "furniture_included": 0.027597
     }
   },
   {
     "text": "Quiet street, bright rooms, close to the metro station.",
+    "square": 25,
     "probabilities": {
-      "not_built_yet": 0.024533,
-      "installment_plan": 0.011112,
-      "extras_priced_separately": 0.003333,
-      "urgent_sale": 0.007526,
-      "owner_direct": 0.015781,
-      "rented_out": 0.019883,
-      "furniture_included": 0.00451
+      "not_a_flat": 0.024624,
+      "area_not_all_living": 0.000325,
+      "not_built_yet": 0.017286,
+      "installment_plan": 0.008516,
+      "extras_priced_separately": 0.002121,
+      "rented_out": 0.008174,
+      "no_flat_info": 0.087199,
+      "owner_direct": 0.015644,
+      "urgent_sale": 0.006336,
+      "furniture_included": 0.008671
+    }
+  },
+  {
+    "text": "Продается квартира 61 м² и двор 61 м², дом старый.",
+    "square": 122,
+    "probabilities": {
+      "not_a_flat": 0.014844,
+      "area_not_all_living": 0.904179,
+      "not_built_yet": 0.004039,
+      "installment_plan": 0.000667,
+      "extras_priced_separately": 0.002328,
+      "rented_out": 0.009214,
+      "no_flat_info": 0.011761,
+      "owner_direct": 0.006934,
+      "urgent_sale": 0.004082,
+      "furniture_included": 0.007261
+    }
+  },
+  {
+    "text": "იყიდება ბინა 48 კვ.მ, ეზო 24.5 კვ. მ და სარდაფი 10 მ.",
+    "square": 72.5,
+    "probabilities": {
+      "not_a_flat": 0.015612,
+      "area_not_all_living": 0.92719,
+      "not_built_yet": 0.008076,
+      "installment_plan": 0.002776,
+      "extras_priced_separately": 0.004218,
+      "rented_out": 0.003887,
+      "no_flat_info": 0.012255,
+      "owner_direct": 0.004838,
+      "urgent_sale": 0.005868,
+      "furniture_included": 0.018854
+    }
+  },
+  {
+    "text": "The flat is 78 sq.m, the attic of 80 m2 is not finished.",
+    "square": 158,
+    "probabilities": {
+      "not_a_flat": 0.024516,
+      "area_not_all_living": 0.987316,
+      "not_built_yet": 0.023285,
+      "installment_plan": 0.019235,
+      "extras_priced_separately": 0.008288,
+      "rented_out": 0.004068,
+      "no_flat_info": 0.008885,
+      "owner_direct": 0.023467,
+      "urgent_sale": 0.006501,
+      "furniture_included": 0.026242
+    }
+  },
+  {
+    "text": "Commercial space for an office or a shop on the first floor, 200 m2.",
+    "square": 200,
+    "probabilities": {
+      "not_a_flat": 0.01927,
+      "area_not_all_living": 0.001752,
+      "not_built_yet": 0.094433,
+      "installment_plan": 0.082456,
+      "extras_priced_separately": 0.016181,
+      "rented_out": 0.005198,
+      "no_flat_info": 0.005363,
+      "owner_direct": 0.027885,
+      "urgent_sale": 0.006077,
+      "furniture_included": 0.008426
     }
   },
   {
     "text": "",
+    "square": 50,
     "probabilities": {
-      "not_built_yet": 0.013811,
-      "installment_plan": 0.006973,
-      "extras_priced_separately": 0.001965,
-      "urgent_sale": 0.010574,
-      "owner_direct": 0.007124,
-      "rented_out": 0.00935,
-      "furniture_included": 0.012966
+      "not_a_flat": 0.035713,
+      "area_not_all_living": 0.001141,
+      "not_built_yet": 0.010312,
+      "installment_plan": 0.004033,
+      "extras_priced_separately": 0.003399,
+      "rented_out": 0.004857,
+      "no_flat_info": 0.734296,
+      "owner_direct": 0.006206,
+      "urgent_sale": 0.00827,
+      "furniture_included": 0.010303
     }
   }
 ]

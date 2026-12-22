@@ -150,8 +150,7 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
         var graded = rows.Where(x => x is { RenovationRating: not null, SquareMeterPrice: > 0 }).ToArray();
 
         var candidates = graded
-            // a flat with a tenant is sold for its income, its price says nothing about the price of an empty one
-            .Where(x => (x.TextTags & DescriptionTags.RentedOut) == 0)
+            .Where(x => (x.TextTags & DescriptionTagExtensions.NotComparable) == 0)
             .Select(ToDistrictFlat)
             .ToArray();
 

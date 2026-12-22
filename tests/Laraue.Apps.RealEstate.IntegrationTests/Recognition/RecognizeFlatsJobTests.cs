@@ -58,9 +58,12 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
 
         public int Calls { get; private set; }
 
-        public DescriptionTags Tag(string? description)
+        public decimal? LastSquare { get; private set; }
+
+        public DescriptionTags Tag(string? description, decimal square)
         {
             Calls++;
+            LastSquare = square;
 
             return (description?.Contains("urgent") == true ? DescriptionTags.UrgentSale : DescriptionTags.None)
                 | (description?.Contains("furniture") == true ? DescriptionTags.FurnitureIncluded : DescriptionTags.None);
@@ -320,6 +323,30 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
         var flat = await DbContext.Advertisements.SingleAsync();
         Assert.Equal(DescriptionTags.UrgentSale | DescriptionTags.FurnitureIncluded, flat.TextTags);
         Assert.Equal(2, flat.TextModelVersion);
+    }
+
+    [Fact]
+    public async Task Job_NewFlat_IsTaggedWithItsListedArea()
+    {
+        await AddFlatAsync("1", null, ["4"], "urgent", flat => flat.Square = 61.5m);
+
+        await RunAsync();
+
+        Assert.Equal(61.5m, _tagger.LastSquare);
+    }
+
+    [Fact]
+    public async Task Job_GradedFlatWithoutTags_IsTaggedWithItsListedArea()
+    {
+        await AddFlatAsync("1", null, [], "urgent", flat =>
+        {
+            flat.Square = 61.5m;
+            flat.PredictedAt = flat.ReadyAt = new DateTime(2026, 01, 01, 0, 0, 0, DateTimeKind.Utc);
+        });
+
+        await RunAsync();
+
+        Assert.Equal(61.5m, _tagger.LastSquare);
     }
 
     [Fact]

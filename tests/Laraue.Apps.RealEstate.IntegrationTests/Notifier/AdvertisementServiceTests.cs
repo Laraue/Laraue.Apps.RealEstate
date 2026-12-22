@@ -196,16 +196,18 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
         Assert.Null(results.Data.Single(x => x.SourceId == "40").PredictedMarketPrice);
     }
 
-    [Fact]
-    public async Task Advertisements_WhenFlatIsRentedOut_AreNotComparedWithItAsync()
+    [Theory]
+    [InlineData(DescriptionTags.RentedOut)]
+    [InlineData(DescriptionTags.NotAFlat)]
+    [InlineData(DescriptionTags.AreaNotAllLiving)]
+    public async Task Advertisements_WhenPriceOfAFlatIsNotComparable_AreNotComparedWithItAsync(DescriptionTags tag)
     {
         for (var i = 0; i < 6; i++)
         {
             DbContext.Advertisements.Add(Flat($"3{i}", pricePerMeter: 1000, grade: 4));
         }
 
-        // a flat with a tenant is sold at an investor's price
-        DbContext.Advertisements.Add(Flat("39", pricePerMeter: 5000, grade: 4, DescriptionTags.RentedOut));
+        DbContext.Advertisements.Add(Flat("39", pricePerMeter: 5000, grade: 4, tag));
         await DbContext.SaveChangesAsync();
 
         var results = await _service.GetAdvertisementsAsync(Everything());
@@ -240,12 +242,15 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
             Flat("33", 1000, 4, DescriptionTags.FurnitureIncluded | DescriptionTags.NotBuiltYet),
             Flat("34", 1000, 4, DescriptionTags.InstallmentPlan),
             Flat("35", 1000, 4, DescriptionTags.ExtrasPricedSeparately),
-            Flat("36", 1000, 4, analyzed: false));
+            Flat("36", 1000, 4, analyzed: false),
+            Flat("37", 1000, 4, DescriptionTags.NotAFlat),
+            Flat("38", 1000, 4, DescriptionTags.AreaNotAllLiving),
+            Flat("39", 1000, 4, DescriptionTags.NoFlatInfo));
         await DbContext.SaveChangesAsync();
 
         var results = await _service.GetAdvertisementsAsync(Everything(new Filter { Trusted = true, Areas = ["Saburtalo"] }));
 
-        Assert.Equal(["30", "31"], results.Data.Select(x => x.SourceId).Order());
+        Assert.Equal(["30", "31", "39"], results.Data.Select(x => x.SourceId).Order());
     }
 
     [Fact]

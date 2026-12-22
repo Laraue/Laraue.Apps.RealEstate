@@ -4,13 +4,25 @@ public static class DescriptionTagExtensions
 {
     /// <summary>
     /// The tags that tell a buyer to look closer before trusting the price or the flat itself: it is not built,
-    /// the price is paid in parts, extras cost on top of the listed price, or a tenant lives there.
+    /// the price is paid in parts, extras cost on top of the listed price, a tenant lives there, it is not a flat,
+    /// or a part of the listed area is not living space.
     /// "Trusted" searches leave out flats that have any of them.
     /// </summary>
     public const DescriptionTags Risky = DescriptionTags.NotBuiltYet
         | DescriptionTags.InstallmentPlan
         | DescriptionTags.ExtrasPricedSeparately
-        | DescriptionTags.RentedOut;
+        | DescriptionTags.RentedOut
+        | DescriptionTags.NotAFlat
+        | DescriptionTags.AreaNotAllLiving;
+
+    /// <summary>
+    /// The tags of flats whose price per square meter says nothing about the price of other flats: a flat with a tenant is
+    /// sold for its income, a shop or a garage has another market, and a yard counted as living space makes the price per
+    /// square meter look low. Other flats are not compared with them.
+    /// </summary>
+    public const DescriptionTags NotComparable = DescriptionTags.RentedOut
+        | DescriptionTags.NotAFlat
+        | DescriptionTags.AreaNotAllLiving;
 
     /// <summary>
     /// The names of the tags set, as the model and the API call them: <c>not_built_yet</c>.
@@ -61,6 +73,9 @@ public static class DescriptionTagExtensions
         [DescriptionTags.OwnerDirect] = "от собственника",
         [DescriptionTags.RentedOut] = "сдаётся жильцам",
         [DescriptionTags.FurnitureIncluded] = "с мебелью",
+        [DescriptionTags.NotAFlat] = "не квартира",
+        [DescriptionTags.AreaNotAllLiving] = "не вся площадь жилая",
+        [DescriptionTags.NoFlatInfo] = "нет описания квартиры",
     };
 
     /// <summary>

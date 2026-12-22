@@ -94,7 +94,7 @@ public class Filter
 
     /// <summary>
     /// Leave out the flats whose description is not tagged yet or says something risky: not built, installments,
-    /// extras priced separately, rented out.
+    /// extras priced separately, rented out, not a flat, a listed area that is not all living space.
     /// </summary>
     public bool Trusted { get; init; }
 

@@ -9,6 +9,9 @@ public class DescriptionTagExtensionsTests
     [InlineData(DescriptionTags.NotBuiltYet, "not_built_yet")]
     [InlineData(DescriptionTags.UrgentSale, "urgent_sale")]
     [InlineData(DescriptionTags.RentedOut, "rented_out")]
+    [InlineData(DescriptionTags.NotAFlat, "not_a_flat")]
+    [InlineData(DescriptionTags.AreaNotAllLiving, "area_not_all_living")]
+    [InlineData(DescriptionTags.NoFlatInfo, "no_flat_info")]
     public void ToName_IsTheNameTheModelUses(DescriptionTags tag, string expected)
     {
         Assert.Equal(expected, tag.ToName());
@@ -32,12 +35,32 @@ public class DescriptionTagExtensionsTests
     }
 
     [Fact]
-    public void Risky_IsNotBuiltInstallmentsExtrasAndRentedOut()
+    public void Risky_IsEveryTagThatMakesThePriceOrTheFlatDoubtful()
     {
         Assert.Equal(
-            ["not_built_yet", "installment_plan", "extras_priced_separately", "rented_out"],
-            DescriptionTagExtensions.Risky.ToNames().OrderBy(x => x == "rented_out").ThenBy(x => x == "extras_priced_separately"));
-        Assert.False(DescriptionTagExtensions.Risky.HasFlag(DescriptionTags.UrgentSale));
+            [
+                "area_not_all_living", "extras_priced_separately", "installment_plan", "not_a_flat", "not_built_yet",
+                "rented_out",
+            ],
+            DescriptionTagExtensions.Risky.ToNames().Order());
+    }
+
+    [Fact]
+    public void NotComparable_IsAPartOfRisky()
+    {
+        Assert.Equal(
+            ["area_not_all_living", "not_a_flat", "rented_out"],
+            DescriptionTagExtensions.NotComparable.ToNames().Order());
+        Assert.True(DescriptionTagExtensions.Risky.HasFlag(DescriptionTagExtensions.NotComparable));
+    }
+
+    [Fact]
+    public void ToRussianNames_HasANameForEveryTag()
+    {
+        var names = Enum.GetValues<DescriptionTags>().Aggregate((x, y) => x | y).ToRussianNames();
+
+        Assert.Equal(10, names.Count);
+        Assert.DoesNotContain(names, x => x.Contains('_'));
     }
 
     [Fact]

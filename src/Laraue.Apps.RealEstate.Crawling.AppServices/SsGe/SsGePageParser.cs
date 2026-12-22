@@ -13,13 +13,18 @@ public static partial class SsGePageParser
 {
     private const string LinkPrefix = "/en/real-estate/";
 
+    /// <exception cref="SiteRefusedException">The site limited the requests and sent a page without the list.</exception>
     public static SsGeListItem[] ParseList(string html)
     {
         using var document = ReadData(html);
 
-        var items = document.RootElement
-            .GetProperty("props")
-            .GetProperty("pageProps")
+        var pageProps = document.RootElement.GetProperty("props").GetProperty("pageProps");
+        if (!HasObject(pageProps, "applicationList"))
+        {
+            ThrowIfRateLimited(pageProps);
+        }
+
+        var items = pageProps
             .GetProperty("applicationList")
             .GetProperty("realStateItemModel");
 
@@ -47,16 +52,19 @@ public static partial class SsGePageParser
     /// <summary>
     /// Null when the flat can't be used: it is not active, or has no price or area.
     /// </summary>
+    /// <exception cref="SiteRefusedException">The site limited the requests and sent a page without the flat.</exception>
     public static Advertisement? ParseDetail(string html, SsGeListItem item)
     {
         using var document = ReadData(html);
 
         var pageProps = document.RootElement.GetProperty("props").GetProperty("pageProps");
-        if (!pageProps.TryGetProperty("applicationData", out var data) || data.ValueKind != JsonValueKind.Object)
+        if (!HasObject(pageProps, "applicationData"))
         {
+            ThrowIfRateLimited(pageProps);
             return null;
         }
 
+        var data = pageProps.GetProperty("applicationData");
         var inactive = data.TryGetProperty("isInactiveApplication", out var flag) && flag.ValueKind == JsonValueKind.True;
         var (_, _, usdPrice) = ReadPrice(data);
 
@@ -104,6 +112,22 @@ public static partial class SsGePageParser
         return match.Success
             ? JsonDocument.Parse(match.Groups[1].Value)
             : throw new FormatException("The page has no __NEXT_DATA__ block");
+    }
+
+    private static bool HasObject(JsonElement element, string name)
+    {
+        return element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Object;
+    }
+
+    /// <summary>
+    /// Over the request limit the site still answers 200, with a page that has this flag instead of the data.
+    /// </summary>
+    private static void ThrowIfRateLimited(JsonElement pageProps)
+    {
+        if (pageProps.TryGetProperty("rateLimited", out var flag) && flag.ValueKind == JsonValueKind.True)
+        {
+            throw new SiteRefusedException("The site answered that the requests are rate limited");
+        }
     }
 
     private static (Currency Currency, decimal? Listed, decimal? Usd) ReadPrice(JsonElement flat)

@@ -58,12 +58,13 @@ public sealed class SsGeCrawlerJob(
         JobState<State> state,
         CancellationToken cancellationToken = default)
     {
+        var advertisements = new List<Advertisement>();
+
         try
         {
             var items = SsGePageParser.ParseList(await client.GetListPageAsync(page, cancellationToken));
             var changed = await GetNewOrChangedAsync(items, cancellationToken);
 
-            var advertisements = new List<Advertisement>();
             foreach (var item in changed)
             {
                 var html = await client.GetFlatPageAsync(item.Link, cancellationToken);
@@ -96,7 +97,13 @@ public sealed class SsGeCrawlerJob(
         }
         catch (SiteRefusedException e)
         {
+            logger.LogWarning(e, "The site refused a request of list page {Page}, it is tried again after a pause", page);
             metrics.PageFailed(MetricsSource, PageFailure.Blocked);
+
+            // the next try finds these flats unchanged and doesn't download them again
+            await SaveAsync(advertisements, state, cancellationToken);
+            await UpdateStateAsync(state, cancellationToken);
+
             // the same page is tried again after a long pause
             throw new CrawlerHasBeenDetectedException(
                 e.Message,
@@ -131,6 +138,18 @@ public sealed class SsGeCrawlerJob(
                 e.Message,
                 () => Task.Delay(_options.PauseWhenUnreachable, cancellationToken));
         }
+    }
+
+    private async Task<int> SaveAsync(
+        IReadOnlyCollection<Advertisement> advertisements,
+        JobState<State> state,
+        CancellationToken cancellationToken)
+    {
+        var saved = await processor.ProcessAsync(advertisements, Source, _options.CityId, cancellationToken);
+        metrics.FlatsSaved(MetricsSource, saved.Length);
+        state.JobData.UpdatedAdvertisements.UnionWith(saved);
+
+        return saved.Length;
     }
 
     private async Task<SsGeListItem[]> GetNewOrChangedAsync(
@@ -185,12 +204,10 @@ public sealed class SsGeCrawlerJob(
             throw new SessionInterruptedException($"Page {page} has no flats");
         }
 
-        var saved = await processor.ProcessAsync(model.Advertisements, Source, _options.CityId, cancellationToken);
+        var saved = await SaveAsync(model.Advertisements, state, cancellationToken);
         metrics.PageRead(MetricsSource);
-        metrics.FlatsSaved(MetricsSource, saved.Length);
-        logger.LogInformation("Page {Page}: saved {Count} of {Total} flats", page, saved.Length, model.FlatsOnPage);
+        logger.LogInformation("Page {Page}: saved {Count} of {Total} flats", page, saved, model.FlatsOnPage);
 
-        state.JobData.UpdatedAdvertisements.UnionWith(saved);
         state.JobData.LastPage++;
         await UpdateStateAsync(state, cancellationToken);
 

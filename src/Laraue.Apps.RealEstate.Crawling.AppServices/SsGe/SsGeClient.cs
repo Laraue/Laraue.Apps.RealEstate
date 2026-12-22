@@ -20,9 +20,13 @@ public interface ISsGeClient
 /// <summary>
 /// The site refused to answer; asking again right away is not allowed.
 /// </summary>
-public sealed class SiteRefusedException(HttpStatusCode status, TimeSpan? retryAfter = null)
-    : Exception($"The site answered {(int)status}")
+public sealed class SiteRefusedException(string message, TimeSpan? retryAfter = null) : Exception(message)
 {
+    public SiteRefusedException(HttpStatusCode status, TimeSpan? retryAfter = null)
+        : this($"The site answered {(int)status}", retryAfter)
+    {
+    }
+
     /// <summary>
     /// How long the site asked to wait, when it said so.
     /// </summary>

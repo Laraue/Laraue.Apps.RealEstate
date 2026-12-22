@@ -75,7 +75,8 @@ answers the server with a Cloudflare challenge, so production needs the Evomi pr
 - tbilisi-rent.ge: find flats in `sitemap.xml` (the list feed `/webapp/` is disallowed by its robots.txt), read
   `/details?id=N`; the data is the `preload-data` JSON. It answers 429 to more than about one request per 9 seconds, keep
   `RequestDelay` at 10 s. Prices have no currency, USD is assumed.
-- ss.ge data is in the `__NEXT_DATA__` JSON. Coordinates are often missing, and house number `"0"` means none.
+- ss.ge data is in the `__NEXT_DATA__` JSON. Over its request limit the site answers 200 with `"rateLimited": true` and no
+  data: it is a refusal (`blocked`), not a changed page. Coordinates are often missing, and house number `"0"` means none.
 
 ## Grading
 

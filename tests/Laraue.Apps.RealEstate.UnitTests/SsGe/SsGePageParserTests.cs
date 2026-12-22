@@ -77,4 +77,38 @@ public class SsGePageParserTests
 
         Assert.Null(SsGePageParser.ParseDetail(Read("ssge-flat.html"), item));
     }
+
+    private static string PageWith(string pageProps) =>
+        $$$"""<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{{{pageProps}}}}}</script>""";
+
+    [Fact]
+    public void ParseList_ShouldThrowSiteRefused_WhenRequestsAreRateLimited()
+    {
+        Assert.Throws<SiteRefusedException>(() => SsGePageParser.ParseList(PageWith("""{"rateLimited":true}""")));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"rateLimited":false}""")]
+    public void ParseList_ShouldThrowKeyNotFound_WhenListIsMissingWithoutRateLimit(string pageProps)
+    {
+        Assert.Throws<KeyNotFoundException>(() => SsGePageParser.ParseList(PageWith(pageProps)));
+    }
+
+    [Fact]
+    public void ParseDetail_ShouldThrowSiteRefused_WhenRequestsAreRateLimited()
+    {
+        var item = SsGePageParser.ParseList(Read("ssge-list.html"))[0];
+
+        Assert.Throws<SiteRefusedException>(
+            () => SsGePageParser.ParseDetail(PageWith("""{"rateLimited":true}"""), item));
+    }
+
+    [Fact]
+    public void ParseDetail_ShouldReturnNull_WhenFlatIsMissingWithoutRateLimit()
+    {
+        var item = SsGePageParser.ParseList(Read("ssge-list.html"))[0];
+
+        Assert.Null(SsGePageParser.ParseDetail(PageWith("{}"), item));
+    }
 }

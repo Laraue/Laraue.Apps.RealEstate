@@ -50,6 +50,9 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
         return html.Replace(data.Value, data.Groups[1].Value + json.ToJsonString() + data.Groups[3].Value);
     }
 
+    private const string RateLimitedPage =
+        """<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"rateLimited":true}}}</script>""";
+
     private static readonly DateTime PreviousStart = new(2026, 12, 20, 8, 0, 0, DateTimeKind.Utc);
 
     /// <summary>
@@ -160,6 +163,7 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
     [Theory]
     [InlineData("changed", "parse_failed")]
     [InlineData("blocked", "blocked")]
+    [InlineData("rate_limited", "blocked")]
     [InlineData("offline", "unreachable")]
     [InlineData("too_large", "too_large")]
     public async Task Page_ShouldCountFailuresAndNotFinishSession_WhenListCannotBeRead(string problem, string reason)
@@ -169,6 +173,7 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
             _ => problem switch
             {
                 "blocked" => throw new SiteRefusedException(HttpStatusCode.Forbidden),
+                "rate_limited" => RateLimitedPage,
                 "offline" => throw new HttpRequestException("no network"),
                 "too_large" => throw new ResponseTooLargeException(200 * 1024),
                 _ => "<html><body>a new design</body></html>",
@@ -182,6 +187,30 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
         Assert.Equal(3, _collector.Get($"crawler.page_failures|reason={reason}"));
         Assert.Equal(3, _collector.Get("crawler.consecutive_page_failures"));
         Assert.Equal(0, _collector.Get("crawler.sessions|result=saved"));
+    }
+
+    [Fact]
+    public async Task Page_ShouldKeepReadFlatsAndRetryOnlyTheRest_WhenFlatPageIsRateLimited()
+    {
+        var requested = new List<string>();
+        var client = new Client(
+            _ => Read("ssge-list.html"),
+            link =>
+            {
+                requested.Add(link);
+                // the second flat is refused once
+                return requested.Count == 2 ? RateLimitedPage : Read("ssge-flat.html");
+            });
+
+        var state = await RunSessionAsync(client);
+
+        Assert.Equal(3, requested.Count);
+        Assert.NotEqual(requested[0], requested[1]);
+        Assert.Equal(requested[1], requested[2]);
+        Assert.Equal(2, state.JobData.UpdatedAdvertisements.Count);
+        Assert.Equal(2, _collector.Get("crawler.flats_saved"));
+        Assert.Equal(0, _collector.Get("crawler.flats_skipped"));
+        Assert.Equal(1, _collector.Get("crawler.page_failures|reason=blocked"));
     }
 
     [Fact]

@@ -4,7 +4,7 @@ Conventions and gotchas for AI agents in this repo that aren't obvious from the 
 
 ## What this project is
 
-Collects flats for sale in Tbilisi from tbilisi-rent.ge (and home.ss.ge, off in production), grades their renovation from the photos with a local model, and
+Collects flats for sale in Tbilisi from tbilisi-rent.ge and home.ss.ge, grades their renovation from the photos with a local model, and
 serves them through an API to the separate frontend (`laraue-apartments`) and to a Telegram bot.
 
 Flow: crawler saves a flat → `WorkerHost` grades it and sets `PredictedAt` and `ReadyAt` → API and bot show it.
@@ -21,8 +21,8 @@ Solution: `Laraue.Apps.RealEstate.sln`. Projects are named `Laraue.Apps.RealEsta
 - `Telegram.AppServices`, `TelegramHost` - the bot.
 
 **One crawling host for all crawlers**: a new source is a new job in `CrawlingHost`, turned on by `Crawlers:<Name>:Enabled`
-in its section (a disabled crawler isn't registered and its options aren't checked). `SsGe` is off by default: its site
-answers the server with a Cloudflare challenge. Other background jobs go to `WorkerHost`.
+in its section (a disabled crawler isn't registered and its options aren't checked). `SsGe` is on; its site
+answers the server with a Cloudflare challenge, so production needs the Evomi proxy (`EVOMI_*` in the infra `.env`). Other background jobs go to `WorkerHost`.
 
 ## Workflow
 

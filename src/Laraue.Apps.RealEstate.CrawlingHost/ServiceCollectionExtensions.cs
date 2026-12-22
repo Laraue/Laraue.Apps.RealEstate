@@ -70,6 +70,8 @@ public static class ServiceCollectionExtensions
                 traffic = new ProxyTraffic(
                     bytes => metrics.ProxyTraffic(SsGeCrawlerJob.MetricsSource, "sent", bytes),
                     bytes => metrics.ProxyTraffic(SsGeCrawlerJob.MetricsSource, "received", bytes));
+                // the proxy gives an IP to a connection, a reused one would send every request from the same IP
+                handler.PooledConnectionLifetime = TimeSpan.Zero;
                 handler.ConnectCallback = (context, cancellationToken) =>
                     MeteredConnection.ConnectAsync(context, traffic, cancellationToken);
             }

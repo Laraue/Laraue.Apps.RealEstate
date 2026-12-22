@@ -72,6 +72,7 @@ See [Evomi country settings](https://docs.evomi.com/proxy-instructions/residenti
 
 Photo downloads in WorkerHost and tbilisi-rent.ge requests use their own clients.
 The proxy is off by default, and the existing crawler delay and backoff apply when enabled.
+Every request through the proxy opens a new connection, so that the proxy can give it another IP.
 
 Evomi bills by traffic, so the crawler counts it on the wire (encrypted and compressed, with headers,
 as the proxy bills it) and limits one request:

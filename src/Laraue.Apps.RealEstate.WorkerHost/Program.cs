@@ -77,13 +77,15 @@ services.AddOptions<TextRecognitionOptions>()
         "Every setting of TextRecognition is required, and the model file must exist")
     .ValidateOnStart();
 services.AddSingleton<IDescriptionTagger, DescriptionTagger>();
-services.AddHttpClient<RecognizeFlatsJob>((serviceProvider, client) =>
+// a job does not get the client registered for its own type, so the settings belong to PhotoClient
+services.AddHttpClient<PhotoClient>((serviceProvider, client) =>
 {
     var options = serviceProvider.GetRequiredService<IOptions<RecognitionOptions>>().Value;
     client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 services.AddBackgroundJob<RecognizeFlatsJob, EmptyJobData>("RecognizeFlatsJob");
+services.AddBackgroundJob<FingerprintPhotosJob, FingerprintPhotosJobData>("FingerprintPhotosJob");
 
 services.AddScoped<IValueScoreService, ValueScoreService>();
 services.AddBackgroundJob<RecalculateValueScoresJob, EmptyJobData>("RecalculateValueScoresJob");

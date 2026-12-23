@@ -45,7 +45,9 @@ public class RecognizeFlatsJobTests : TestWithDatabase
     {
         public int Released { get; private set; }
 
-        public PhotoRecognition Recognize(byte[] file) => new(PhotoType.Kitchen, file[0]);
+        public PhotoRecognition Recognize(byte[] file) => new(PhotoType.Kitchen, file[0]) { Fingerprint = file[0] };
+
+        public long? GetFingerprint(byte[] file) => file[0];
 
         public void Release() => Released++;
     }
@@ -95,14 +97,16 @@ public class RecognizeFlatsJobTests : TestWithDatabase
             DbContext,
             _recognizer,
             tagger ?? _tagger,
-            new HttpClient(new Photos()),
-            Options.Create(new RecognitionOptions
-            {
-                ModelPath = "",
-                Threads = 1,
-                RequestDelay = TimeSpan.Zero,
-                UserAgent = "tests",
-            }),
+            new PhotoClient(
+                new HttpClient(new Photos()),
+                Options.Create(new RecognitionOptions
+                {
+                    ModelPath = "",
+                    Threads = 1,
+                    RequestDelay = TimeSpan.Zero,
+                    UserAgent = "tests",
+                }),
+                NullLogger<PhotoClient>.Instance),
             new DateTimeProvider(),
             _metrics,
             NullLogger<RecognizeFlatsJob>.Instance);
@@ -155,6 +159,9 @@ public class RecognizeFlatsJobTests : TestWithDatabase
         Assert.Equal(RatingConfidence.Medium, flat.RatingConfidence);
         Assert.NotNull(flat.ReadyAt);
         Assert.Equal(2, await DbContext.Images.CountAsync(x => x.PhotoType == PhotoType.Kitchen));
+        Assert.Equal(
+            [4, 5, null],
+            await DbContext.Images.OrderBy(x => x.Url).Select(x => x.Fingerprint).ToArrayAsync());
         Assert.Equal(1, _collector.Get("recognition.flats|result=graded"));
         Assert.Equal(2, _collector.Get("recognition.photos|result=recognized"));
         Assert.Equal(1, _collector.Get("recognition.photos|result=gone"));

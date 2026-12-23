@@ -24,4 +24,10 @@ public sealed record Image
     /// Finish grade from 1 to 6, only for photos of rooms.
     /// </summary>
     public int? Grade { get; set; }
+
+    /// <summary>
+    /// Tells whether two photos are the same picture, null until it is calculated. Zero when the photo has nothing to
+    /// compare: it is blank, no longer exists or is not an image.
+    /// </summary>
+    public long? Fingerprint { get; set; }
 }

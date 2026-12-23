@@ -54,6 +54,7 @@ public sealed class WorkerMetrics : IDisposable
 
     private readonly Counter<long> _flats;
     private readonly Counter<long> _photos;
+    private readonly Counter<long> _fingerprints;
     private readonly Counter<long> _pauses;
     private readonly Counter<long> _texts;
     private readonly Counter<long> _textTags;
@@ -76,6 +77,8 @@ public sealed class WorkerMetrics : IDisposable
 
         _flats = _meter.CreateCounter<long>("recognition.flats", description: "Flats taken by the grading job, by result");
         _photos = _meter.CreateCounter<long>("recognition.photos", description: "Photos taken by the grading job, by result");
+        _fingerprints = _meter.CreateCounter<long>(
+            "recognition.fingerprints", description: "Photos downloaded again only for a fingerprint, by result");
         _pauses = _meter.CreateCounter<long>(
             "recognition.pauses", description: "Times grading paused because photos were not received");
         _texts = _meter.CreateCounter<long>("recognition.texts", description: "Descriptions tagged by the grading job");
@@ -125,17 +128,9 @@ public sealed class WorkerMetrics : IDisposable
         }));
     }
 
-    public void PhotoDone(PhotoResult result)
-    {
-        _photos.Add(1, new KeyValuePair<string, object?>("result", result switch
-        {
-            PhotoResult.Recognized => "recognized",
-            PhotoResult.Gone => "gone",
-            PhotoResult.NotImage => "not_image",
-            PhotoResult.NotReceived => "not_received",
-            _ => throw new ArgumentOutOfRangeException(nameof(result), result, null),
-        }));
-    }
+    public void PhotoDone(PhotoResult result) => _photos.Add(1, Result(result));
+
+    public void FingerprintDone(PhotoResult result) => _fingerprints.Add(1, Result(result));
 
     public void TextTagged(DescriptionTags tags)
     {
@@ -155,6 +150,15 @@ public sealed class WorkerMetrics : IDisposable
     public void FlatsArchived(int count) => _flatsArchived.Add(count);
 
     public void Dispose() => _meter.Dispose();
+
+    private static KeyValuePair<string, object?> Result(PhotoResult result) => new("result", result switch
+    {
+        PhotoResult.Recognized => "recognized",
+        PhotoResult.Gone => "gone",
+        PhotoResult.NotImage => "not_image",
+        PhotoResult.NotReceived => "not_received",
+        _ => throw new ArgumentOutOfRangeException(nameof(result), result, null),
+    });
 
     private static Measurement<long> Flats(string state, long count) => new(count, new KeyValuePair<string, object?>("state", state));
 

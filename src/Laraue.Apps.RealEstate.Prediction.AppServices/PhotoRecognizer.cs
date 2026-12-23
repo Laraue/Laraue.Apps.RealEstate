@@ -9,7 +9,13 @@ namespace Laraue.Apps.RealEstate.Prediction.AppServices;
 /// <summary>
 /// What the model sees on one photo. Only rooms have a grade, from 1 to 6.
 /// </summary>
-public sealed record PhotoRecognition(PhotoType Type, int? Grade);
+public sealed record PhotoRecognition(PhotoType Type, int? Grade)
+{
+    /// <summary>
+    /// See <see cref="PhotoFingerprint"/>.
+    /// </summary>
+    public long Fingerprint { get; init; }
+}
 
 public interface IPhotoRecognizer
 {
@@ -17,6 +23,11 @@ public interface IPhotoRecognizer
     /// Recognize an image file, null when it can't be read as an image.
     /// </summary>
     PhotoRecognition? Recognize(byte[] file);
+
+    /// <summary>
+    /// The fingerprint alone, without the model. Null when the file can't be read as an image.
+    /// </summary>
+    long? GetFingerprint(byte[] file);
 
     /// <summary>
     /// Frees the model while there is nothing to recognize. The next photo loads it again.
@@ -43,13 +54,14 @@ public sealed class PhotoRecognizer : IPhotoRecognizer, IDisposable
 
     public PhotoRecognition? Recognize(byte[] file)
     {
-        var pixels = ReadPixels(file);
-        if (pixels is null)
+        var photo = ReadPhoto(file);
+        if (photo is null)
         {
             return null;
         }
 
-        var input = NamedOnnxValue.CreateFromTensor("pixels", new DenseTensor<float>(pixels, [1, 3, Size, Size]));
+        var tensor = new DenseTensor<float>(ToPixels(photo), [1, 3, Size, Size]);
+        var input = NamedOnnxValue.CreateFromTensor("pixels", tensor);
         IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs;
         lock (_lock)
         {
@@ -62,13 +74,22 @@ public sealed class PhotoRecognizer : IPhotoRecognizer, IDisposable
         var type = (PhotoType)Array.IndexOf(probabilities, probabilities.Max());
         var grade = (int)outputs.First(x => x.Name == "grade").AsEnumerable<long>().First();
 
-        return new PhotoRecognition(type, FlatRating.IsRoom(type) ? grade : null);
+        return new PhotoRecognition(type, FlatRating.IsRoom(type) ? grade : null)
+        {
+            Fingerprint = PhotoFingerprint.Calculate(photo, Size, Size),
+        };
+    }
+
+    public long? GetFingerprint(byte[] file)
+    {
+        // from the same square as in Recognize, so a photo gets one fingerprint whichever way it comes
+        return ReadPhoto(file) is { } photo ? PhotoFingerprint.Calculate(photo, Size, Size) : null;
     }
 
     /// <summary>
-    /// The photo as the model was trained on it: stretched to a square, channels first, 0..1.
+    /// The photo stretched to a square, interleaved RGB bytes.
     /// </summary>
-    private static float[]? ReadPixels(byte[] file)
+    private static byte[]? ReadPhoto(byte[] file)
     {
         using var data = SKData.CreateCopy(file);
         using var codec = SKCodec.Create(data);
@@ -92,14 +113,20 @@ public sealed class PhotoRecognizer : IPhotoRecognizer, IDisposable
             rgba.Slice(i * 4, 3).CopyTo(rgb.AsSpan(i * 3, 3));
         }
 
-        var resized = PillowResize.Resize(rgb, info.Width, info.Height, Size, Size);
+        return PillowResize.Resize(rgb, info.Width, info.Height, Size, Size);
+    }
 
+    /// <summary>
+    /// The photo as the model was trained on it: channels first, 0..1.
+    /// </summary>
+    private static float[] ToPixels(byte[] photo)
+    {
         var pixels = new float[3 * Size * Size];
         for (var i = 0; i < Size * Size; i++)
         {
             for (var channel = 0; channel < 3; channel++)
             {
-                pixels[channel * Size * Size + i] = resized[i * 3 + channel] / 255f;
+                pixels[channel * Size * Size + i] = photo[i * 3 + channel] / 255f;
             }
         }
 

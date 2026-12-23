@@ -1,4 +1,3 @@
-using System.Net;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Apps.RealEstate.DataAccess.Models;
@@ -6,7 +5,6 @@ using Laraue.Apps.RealEstate.Prediction.AppServices;
 using Laraue.Core.DateTime.Services.Abstractions;
 using Laraue.Core.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Laraue.Apps.RealEstate.WorkerHost.Jobs;
 
@@ -14,17 +12,22 @@ namespace Laraue.Apps.RealEstate.WorkerHost.Jobs;
 /// Grades the photos of the flats that have no grade yet and saves the grade of each flat, together with the tags
 /// of its description. Flats that are graded already, but have no tags of the current text model, get the tags first.
 /// </summary>
+[JobGroup(PhotoDownloads)]
 public sealed class RecognizeFlatsJob(
     AdvertisementsDbContext dbContext,
     IPhotoRecognizer recognizer,
     IDescriptionTagger tagger,
-    HttpClient client,
-    IOptions<RecognitionOptions> options,
+    PhotoClient client,
     IDateTimeProvider dateTimeProvider,
     WorkerMetrics metrics,
     ILogger<RecognizeFlatsJob> logger)
     : BaseJob
 {
+    /// <summary>
+    /// The jobs of this group run one at a time, so the photo sites get one request at a time.
+    /// </summary>
+    public const string PhotoDownloads = "PhotoDownloads";
+
     private static readonly TimeSpan WaitUntilNextFire = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan WaitAfterFailures = TimeSpan.FromMinutes(10);
     private const int MaxFailuresInRow = 3;
@@ -212,33 +215,21 @@ public sealed class RecognizeFlatsJob(
     {
         foreach (var image in images.Where(x => x.PhotoType is null))
         {
-            await Task.Delay(options.Value.RequestDelay, cancellationToken);
-
-            byte[] file;
-            try
+            var photo = await client.DownloadAsync(image.Url, cancellationToken);
+            if (photo.Status == PhotoDownloadStatus.NotReceived)
             {
-                using var response = await client.GetAsync(image.Url, cancellationToken);
-
-                // the photo is gone
-                if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.Gone)
-                {
-                    metrics.PhotoDone(PhotoResult.Gone);
-                    continue;
-                }
-
-                response.EnsureSuccessStatusCode();
-                file = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-            }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException
-                && !cancellationToken.IsCancellationRequested)
-            {
-                logger.LogWarning(e, "Photo {Url} was not received", image.Url);
                 metrics.PhotoDone(PhotoResult.NotReceived);
 
                 return false;
             }
 
-            var recognition = recognizer.Recognize(file);
+            if (photo.Status != PhotoDownloadStatus.Received)
+            {
+                metrics.PhotoDone(PhotoResult.Gone);
+                continue;
+            }
+
+            var recognition = recognizer.Recognize(photo.File);
             if (recognition is null)
             {
                 logger.LogWarning("Photo {Url} is not an image", image.Url);
@@ -248,6 +239,7 @@ public sealed class RecognizeFlatsJob(
 
             image.PhotoType = recognition.Type;
             image.Grade = recognition.Grade;
+            image.Fingerprint = recognition.Fingerprint;
             metrics.PhotoDone(PhotoResult.Recognized);
         }
 

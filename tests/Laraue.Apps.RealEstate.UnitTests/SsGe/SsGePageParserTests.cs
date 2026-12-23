@@ -1,5 +1,8 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.Crawling.AppServices.SsGe;
+using Laraue.Apps.RealEstate.Crawling.Contracts;
 
 namespace Laraue.Apps.RealEstate.UnitTests.SsGe;
 
@@ -68,6 +71,39 @@ public class SsGePageParserTests
         var flat = SsGePageParser.ParseDetail(Read("ssge-flat.html"), item)!;
 
         Assert.Equal("Flat for sale. Call [phone], floor 8.", flat.ShortDescription);
+    }
+
+    private static Advertisement? ParseWithDescription(string description)
+    {
+        var page = Read("ssge-flat.html");
+        var data = Regex.Match(page, "(<script id=\"__NEXT_DATA__\"[^>]*>)(.*?)(</script>)", RegexOptions.Singleline);
+        var json = JsonNode.Parse(data.Groups[2].Value)!;
+        json["props"]!["pageProps"]!["applicationData"]!["description"] = JsonNode.Parse(description);
+        page = page.Replace(data.Value, data.Groups[1].Value + json.ToJsonString() + data.Groups[3].Value);
+
+        return SsGePageParser.ParseDetail(page, SsGePageParser.ParseList(Read("ssge-list.html"))[0]);
+    }
+
+    [Fact]
+    public void ParseDetail_ShouldSavePlainText_WhenDescriptionIsHtml()
+    {
+        var flat = ParseWithDescription("""{"en":"<p>Flat for sale.</p><p>Call <b>599 12</b> <b>34 56 78</b></p>"}""")!;
+
+        Assert.Equal("Flat for sale.\nCall [phone]", flat.ShortDescription);
+    }
+
+    [Fact]
+    public void ParseDetail_ShouldTakeAnotherLanguage_WhenTheFirstHoldsOnlyEmptyHtml()
+    {
+        var flat = ParseWithDescription("""{"ru":"<p><br></p>","en":"Flat for sale"}""")!;
+
+        Assert.Equal("Flat for sale", flat.ShortDescription);
+    }
+
+    [Fact]
+    public void ParseDetail_ShouldHaveNoDescription_WhenHtmlIsEmpty()
+    {
+        Assert.Null(ParseWithDescription("""{"en":"<p class=\"MsoNormal\"><br></p>"}""")!.ShortDescription);
     }
 
     [Fact]

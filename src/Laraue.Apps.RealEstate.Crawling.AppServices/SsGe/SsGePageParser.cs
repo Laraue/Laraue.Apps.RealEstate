@@ -148,10 +148,11 @@ public static partial class SsGePageParser
             return null;
         }
 
-        var text = Text(description, "ru") ?? Text(description, "en")
-            ?? Text(description, "text") ?? Text(description, "ka");
+        // a language may hold only empty HTML, then the next one is taken
+        var text = HtmlText.ToPlain(Text(description, "ru")) ?? HtmlText.ToPlain(Text(description, "en"))
+            ?? HtmlText.ToPlain(Text(description, "text")) ?? HtmlText.ToPlain(Text(description, "ka"));
 
-        // sellers write their phones into the text
+        // sellers write their phones into the text, with the tags gone a phone is in one piece
         return text is null
             ? null
             : PhoneLike().Replace(text, match => match.Value.Count(char.IsDigit) >= 9 ? "[phone]" : match.Value);

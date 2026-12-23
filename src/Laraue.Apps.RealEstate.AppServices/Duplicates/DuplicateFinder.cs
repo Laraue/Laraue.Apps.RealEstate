@@ -86,17 +86,26 @@ public static class DuplicateFinder
     /// </summary>
     private static int CountSamePhotos(IReadOnlyList<long> first, IReadOnlyList<long> second)
     {
-        var left = second.ToList();
+        // runs for every similar pair, so it creates no objects
+        Span<bool> used = stackalloc bool[second.Count];
         var count = 0;
-        foreach (var fingerprint in first)
+        for (var i = 0; i < first.Count; i++)
         {
-            var match = left
-                .Select((x, index) => new { Index = index, Distance = BitOperations.PopCount((ulong)(x ^ fingerprint)) })
-                .MinBy(x => x.Distance);
-
-            if (match?.Distance <= DuplicateRules.MaxPhotoDistance)
+            var closest = -1;
+            var closestDistance = DuplicateRules.MaxPhotoDistance + 1;
+            for (var j = 0; j < second.Count; j++)
             {
-                left.RemoveAt(match.Index);
+                var distance = BitOperations.PopCount((ulong)(first[i] ^ second[j]));
+                if (!used[j] && distance < closestDistance)
+                {
+                    closest = j;
+                    closestDistance = distance;
+                }
+            }
+
+            if (closest >= 0)
+            {
+                used[closest] = true;
                 count++;
             }
         }

@@ -42,6 +42,7 @@ public sealed class AdvertisementService : IAdvertisementService
             ValuePercentile = x.ValuePercentile,
             ValuePoolSize = x.ValuePoolSize,
             ValueArea = x.ValueArea,
+            DuplicateOfId = x.DuplicateOfId,
             ShortDescription = x.ShortDescription,
             MetroStations = x.TransportStops
                 .Select(y => new AdvertisementMetroStationDto
@@ -335,7 +336,9 @@ public sealed class AdvertisementService : IAdvertisementService
 
         var flats = await _dbContext.Advertisements
             .Where(x => x.ReadyAt != null && x.DeletedAt == null)
-            .Where(x => (x.TextTags & DescriptionTagExtensions.NotComparable) == 0)
+            // a flat with several advertisements is one flat of the market, as in the value score
+            .Where(x => x.DuplicateOfId == null)
+            .Where(x => ((x.TextTags | x.FlatRiskTags) & DescriptionTagExtensions.NotComparable) == 0)
             .Where(x => districts.Contains(x.District!))
             .Select(x => new ComparedFlat(
                 x.Id, x.District, x.Subdistrict, x.Condition, x.RenovationRating, x.SquareMeterPrice, x.Square))
@@ -352,7 +355,7 @@ public sealed class AdvertisementService : IAdvertisementService
                 advertisement.SquareMeterPrice,
                 advertisement.Square);
 
-            if (PeerSelector.Find(flat, flats) is not { } peers)
+            if (PeerSelector.Find(flat, flats.Where(x => x.Id != advertisement.DuplicateOfId)) is not { } peers)
             {
                 continue;
             }

@@ -1,3 +1,4 @@
+using Laraue.Apps.RealEstate.AppServices.Duplicates;
 using Laraue.Apps.RealEstate.AppServices.Services;
 using Laraue.Apps.RealEstate.AppServices.ValueScoring;
 using Laraue.Apps.RealEstate.Contracts;
@@ -27,7 +28,9 @@ services.AddSingleton<WorkerMetrics>();
 
 // Configure database
 services.AddDbContext<AdvertisementsDbContext>(s =>
-    s.UseNpgsql(builder.Configuration.GetConnectionString("Postgre"))
+    s.UseNpgsql(
+            builder.Configuration.GetConnectionString("Postgre"),
+            npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
         .UseSnakeCaseNamingConvention());
 
 services.AddScoped<IJobsDbContext>(sp => sp.GetRequiredService<AdvertisementsDbContext>());
@@ -87,6 +90,7 @@ services.AddHttpClient<PhotoClient>((serviceProvider, client) =>
 services.AddBackgroundJob<RecognizeFlatsJob, EmptyJobData>("RecognizeFlatsJob");
 services.AddBackgroundJob<FingerprintPhotosJob, FingerprintPhotosJobData>("FingerprintPhotosJob");
 
+services.AddScoped<IDuplicateService, DuplicateService>();
 services.AddScoped<IValueScoreService, ValueScoreService>();
 services.AddBackgroundJob<RecalculateValueScoresJob, EmptyJobData>("RecalculateValueScoresJob");
 

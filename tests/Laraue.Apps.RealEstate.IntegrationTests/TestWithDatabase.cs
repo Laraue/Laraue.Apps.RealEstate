@@ -18,7 +18,9 @@ public abstract class TestWithDatabase : IDisposable
     {
         DbContext = new AdvertisementsDbContext(new DbContextOptionsBuilder()
             .UseNpgsql(Environment.GetEnvironmentVariable("REAL_ESTATE_TEST_DB")
-                ?? "User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=test_real_estate;Command Timeout=0")
+                ?? "User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=test_real_estate;Command Timeout=0",
+                // as in the hosts
+                npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
             .UseSnakeCaseNamingConvention()
             .Options);
         

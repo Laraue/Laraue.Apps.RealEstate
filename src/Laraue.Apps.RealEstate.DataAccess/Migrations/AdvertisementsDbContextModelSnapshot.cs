@@ -63,6 +63,10 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("district");
 
+                    b.Property<long?>("DuplicateOfId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("duplicate_of_id");
+
                     b.Property<DateTime>("FirstTimeCrawledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("first_time_crawled_at");
@@ -208,6 +212,9 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
 
                     b.HasIndex("CityId")
                         .HasDatabaseName("ix_advertisements_city_id");
+
+                    b.HasIndex("DuplicateOfId")
+                        .HasDatabaseName("ix_advertisements_duplicate_of_id");
 
                     b.HasIndex("FloorNumber")
                         .HasDatabaseName("ix_advertisements_floor_number");
@@ -722,6 +729,12 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_advertisements_cities_city_id");
+
+                    b.HasOne("Laraue.Apps.RealEstate.DataAccess.Models.Advertisement", null)
+                        .WithMany()
+                        .HasForeignKey("DuplicateOfId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_advertisements_advertisements_duplicate_of_id");
 
                     b.HasOne("Laraue.Apps.RealEstate.DataAccess.Models.House", "House")
                         .WithMany()

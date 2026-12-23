@@ -1,3 +1,4 @@
+using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.Prediction.AppServices;
 using Xunit;
 
@@ -14,6 +15,14 @@ public class DeveloperListingTests
     public void Matches_OnlyWhenFloorConditionAndBuildingStatusAreAllEmpty(
         int floorNumber, string? condition, string? buildingStatus, bool expected)
     {
-        Assert.Equal(expected, DeveloperListing.Matches(floorNumber, condition, buildingStatus));
+        Assert.Equal(expected, DeveloperListing.Matches(AdvertisementSource.SsGe, floorNumber, condition, buildingStatus));
+    }
+
+    [Fact]
+    public void Matches_NoSourceButSsGe_BecauseEmptyFieldsMeanSomethingElseThere()
+    {
+        var matching = Enum.GetValues<AdvertisementSource>().Where(x => DeveloperListing.Matches(x, 0, null, null));
+
+        Assert.Equal([AdvertisementSource.SsGe], matching);
     }
 }

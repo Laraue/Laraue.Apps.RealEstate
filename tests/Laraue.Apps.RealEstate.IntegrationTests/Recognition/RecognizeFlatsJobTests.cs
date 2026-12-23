@@ -379,12 +379,18 @@ public class RecognizeFlatsJobTests : TestWithDatabase
             flat.FloorNumber = 0;
             flat.PredictedAt = flat.ReadyAt = readyAt;
         });
+        await AddFlatAsync("3", null, [], null, flat =>
+        {
+            flat.SourceType = AdvertisementSource.TbilisiRent;
+            flat.FloorNumber = 0;
+            flat.PredictedAt = flat.ReadyAt = readyAt;
+        });
 
         await RunAsync();
         DbContext.ChangeTracker.Clear();
 
         var tags = await DbContext.Advertisements.OrderBy(x => x.SourceId).Select(x => x.TextTags).ToArrayAsync();
-        Assert.Equal([DescriptionTags.DeveloperListing, DescriptionTags.None], tags);
+        Assert.Equal([DescriptionTags.DeveloperListing, DescriptionTags.None, DescriptionTags.None], tags);
     }
 
     [Fact]

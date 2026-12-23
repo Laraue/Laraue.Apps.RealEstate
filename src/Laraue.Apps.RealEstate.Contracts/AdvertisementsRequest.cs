@@ -50,7 +50,8 @@ public class Filter
     public string? SearchString { get; init; }
 
     /// <summary>
-    /// Only flats whose description is tagged and has none of <see cref="DescriptionTagExtensions.Risky"/>.
+    /// Only flats whose description is tagged and that have none of <see cref="DescriptionTagExtensions.Risky"/> in any
+    /// of their advertisements.
     /// </summary>
     public bool Trusted { get; init; }
 

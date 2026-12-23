@@ -240,10 +240,92 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
 
         Assert.Equal(6, results.Data.Single(x => x.SourceId == "30").ComparedFlatsCount);
         Assert.Equal(6, results.Data.Single(x => x.SourceId == "31").ComparedFlatsCount);
-        // not compared with its own main advertisement
-        var shown = results.Data.Single(x => x.SourceId == "38");
-        Assert.Equal(main.Id, shown.DuplicateOfId);
-        Assert.Equal(6, shown.ComparedFlatsCount);
+    }
+
+    /// <summary>
+    /// One flat with three shown advertisements and an archived one: "30" is the main, "31" says it is rented out.
+    /// </summary>
+    private async Task<Advertisement> AddFlatWithSeveralAdvertisementsAsync()
+    {
+        var main = Flat("30", 1000, 4, DescriptionTags.FurnitureIncluded);
+        DbContext.Advertisements.Add(main);
+        await DbContext.SaveChangesAsync();
+
+        var rented = Flat("31", 1200, 4, DescriptionTags.RentedOut);
+        var cheaper = Flat("32", 1100, 4, DescriptionTags.None);
+        var archived = Flat("33", 900, 4, DescriptionTags.None);
+        archived.DeletedAt = archived.UpdatedAt;
+        foreach (var duplicate in new[] { rented, cheaper, archived })
+        {
+            duplicate.DuplicateOfId = main.Id;
+            DbContext.Advertisements.Add(duplicate);
+        }
+
+        main.FlatRiskTags = rented.FlatRiskTags = cheaper.FlatRiskTags = DescriptionTags.RentedOut;
+        await DbContext.SaveChangesAsync();
+
+        return main;
+    }
+
+    [Fact]
+    public async Task Advertisements_OfOneFlat_AreListedOnceWithTheirNumberAndRiskyTagsAsync()
+    {
+        await AddFlatWithSeveralAdvertisementsAsync();
+        DbContext.Advertisements.Add(Flat("40", 1000, 4));
+        await DbContext.SaveChangesAsync();
+
+        var results = await _service.GetAdvertisementsAsync(Everything());
+
+        Assert.Equal(["30", "40"], results.Data.Select(x => x.SourceId).Order());
+        var flat = results.Data.Single(x => x.SourceId == "30");
+        Assert.Equal(2, flat.OtherAdvertisementsCount);
+        Assert.Equal(["rented_out", "furniture_included"], flat.Tags);
+        Assert.Null(flat.OtherAdvertisements);
+        Assert.Equal(0, results.Data.Single(x => x.SourceId == "40").OtherAdvertisementsCount);
+    }
+
+    [Fact]
+    public async Task Advertisements_WhenTrusted_LeaveOutAFlatWithARiskyAdvertisementAsync()
+    {
+        await AddFlatWithSeveralAdvertisementsAsync();
+
+        var trusted = await _service.GetAdvertisementsAsync(
+            Everything(new Filter { Trusted = true, Areas = ["Saburtalo"] }));
+        var rented = await _service.GetAdvertisementsAsync(
+            Everything(new Filter { Tags = DescriptionTags.RentedOut }));
+
+        Assert.Empty(trusted.Data);
+        Assert.Equal("30", Assert.Single(rented.Data).SourceId);
+    }
+
+    [Fact]
+    public async Task FindAdvertisement_OfAFlatWithSeveral_CarriesTheOtherOnesAsync()
+    {
+        var main = await AddFlatWithSeveralAdvertisementsAsync();
+        var rentedId = DbContext.Advertisements.Single(x => x.SourceId == "31").Id;
+        var cheaperId = DbContext.Advertisements.Single(x => x.SourceId == "32").Id;
+
+        var ofMain = (await _service.FindAdvertisementAsync(main.Id)).Advertisement!;
+        var ofDuplicate = (await _service.FindAdvertisementAsync(cheaperId)).Advertisement!;
+
+        Assert.Equal([cheaperId, rentedId], ofMain.OtherAdvertisements!.Select(x => x.Id));
+        Assert.Null(ofMain.DuplicateOfId);
+        Assert.Equal([main.Id, rentedId], ofDuplicate.OtherAdvertisements!.Select(x => x.Id));
+        Assert.Equal(main.Id, ofDuplicate.DuplicateOfId);
+        Assert.Equal(["rented_out"], ofDuplicate.Tags);
+    }
+
+    [Fact]
+    public async Task SitemapAndAreas_CountAFlatWithSeveralAdvertisementsOnceAsync()
+    {
+        var main = await AddFlatWithSeveralAdvertisementsAsync();
+
+        var sitemap = await _service.GetSitemapAsync();
+        var area = Assert.Single(await _service.GetAreasAsync());
+
+        Assert.Equal(3, sitemap.Count);
+        Assert.Contains(sitemap, x => x.Id == main.Id);
+        Assert.Equal(1, area.Count);
     }
 
     [Fact]

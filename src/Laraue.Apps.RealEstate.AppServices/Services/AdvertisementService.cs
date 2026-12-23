@@ -38,7 +38,7 @@ public sealed class AdvertisementService : IAdvertisementService
             RatingConfidence = x.RatingConfidence,
             IsDesign = x.IsDesign,
             IsTextAnalyzed = x.TextAnalyzedAt != null,
-            TextTags = x.TextTags,
+            TextTags = x.TextTags | x.FlatRiskTags,
             ValuePercentile = x.ValuePercentile,
             ValuePoolSize = x.ValuePoolSize,
             ValueArea = x.ValueArea,
@@ -76,9 +76,7 @@ public sealed class AdvertisementService : IAdvertisementService
         AdvertisementsRequest request,
         CancellationToken cancellationToken = default)
     {
-        var query = _dbContext.Advertisements
-            .Where(x => x.ReadyAt != null)
-            .Where(x => x.DeletedAt == null);
+        var query = _dbContext.Advertisements.WhereMainAndShown();
         
         var filter = request.Filter;
         
@@ -185,12 +183,12 @@ public sealed class AdvertisementService : IAdvertisementService
 
         if (filter.Trusted)
         {
-            query = query.Where(x => x.TextAnalyzedAt != null && (x.TextTags & DescriptionTagExtensions.Risky) == 0);
+            query = query.Where(x => x.TextAnalyzedAt != null && ((x.TextTags | x.FlatRiskTags) & DescriptionTagExtensions.Risky) == 0);
         }
 
         if (filter.Tags != DescriptionTags.None)
         {
-            query = query.Where(x => (x.TextTags & filter.Tags) == filter.Tags);
+            query = query.Where(x => ((x.TextTags | x.FlatRiskTags) & filter.Tags) == filter.Tags);
         }
 
         // each word has to be found in the address or in the description
@@ -230,6 +228,7 @@ public sealed class AdvertisementService : IAdvertisementService
             .ShortPaginateEFAsync(request, cancellationToken);
 
         await EnrichMarketPrice(result.Data, cancellationToken);
+        await CountOtherAdvertisementsAsync(result.Data, cancellationToken);
         
         return result;
     }
@@ -261,7 +260,11 @@ public sealed class AdvertisementService : IAdvertisementService
 
             return new AdvertisementLookup(
                 AdvertisementLookupStatus.Found,
-                advertisement with { Images = photos });
+                advertisement with
+                {
+                    Images = photos,
+                    OtherAdvertisements = await GetOtherAdvertisementsAsync(advertisement, cancellationToken),
+                });
         }
 
         var isRemoved = await _dbContext.Advertisements
@@ -277,7 +280,7 @@ public sealed class AdvertisementService : IAdvertisementService
     {
         return await _dbContext.Advertisements
             .AsNoTracking()
-            .Where(x => x.ReadyAt != null && x.DeletedAt == null)
+            .WhereMainAndShown()
             .OrderBy(x => x.Id)
             .Select(x => new AdvertisementSitemapItemDto(
                 x.Id,
@@ -291,7 +294,8 @@ public sealed class AdvertisementService : IAdvertisementService
     public async Task<IList<AreaDto>> GetAreasAsync(CancellationToken cancellationToken = default)
     {
         var areas = await _dbContext.Advertisements
-            .Where(x => x.ReadyAt != null && x.DeletedAt == null && x.District != null)
+            .WhereMainAndShown()
+            .Where(x => x.District != null)
             .GroupBy(x => new { x.District, x.Subdistrict })
             .Select(x => new { x.Key.District, x.Key.Subdistrict, Count = x.Count() })
             .ToListAsync(cancellationToken);
@@ -323,6 +327,52 @@ public sealed class AdvertisementService : IAdvertisementService
         return await GetMainChartAsync(query);
     }
 
+    private async Task CountOtherAdvertisementsAsync(
+        IList<AdvertisementDto> advertisements,
+        CancellationToken cancellationToken)
+    {
+        var ids = advertisements.Select(x => (long?)x.Id).ToArray();
+        var counts = await _dbContext.Advertisements
+            .Where(x => ids.Contains(x.DuplicateOfId) && x.ReadyAt != null && x.DeletedAt == null)
+            .GroupBy(x => x.DuplicateOfId!.Value)
+            .Select(x => new { MainId = x.Key, Count = x.Count() })
+            .ToDictionaryAsync(x => x.MainId, x => x.Count, cancellationToken);
+
+        foreach (var advertisement in advertisements)
+        {
+            advertisement.OtherAdvertisementsCount = counts.GetValueOrDefault(advertisement.Id);
+        }
+    }
+
+    /// <summary>
+    /// The other advertisements of the same flat, the main one first, then the cheapest.
+    /// </summary>
+    private async Task<IReadOnlyList<OtherAdvertisementDto>> GetOtherAdvertisementsAsync(
+        AdvertisementDto advertisement,
+        CancellationToken cancellationToken)
+    {
+        var mainId = advertisement.DuplicateOfId ?? advertisement.Id;
+
+        return await _dbContext.Advertisements
+            .Where(x => (x.Id == mainId || x.DuplicateOfId == mainId) && x.Id != advertisement.Id)
+            .Where(x => x.ReadyAt != null && x.DeletedAt == null)
+            .OrderBy(x => x.DuplicateOfId != null)
+            .ThenBy(x => x.TotalPrice)
+            .ThenBy(x => x.Id)
+            .Select(x => new OtherAdvertisementDto
+            {
+                Id = x.Id,
+                SourceName = x.SourceType.GetDisplayName(),
+                Link = x.SourceType.GetAdvertisementUrl(x.Link),
+                TotalPrice = x.TotalPrice,
+                Square = Math.Round(x.Square, 1),
+                RoomsCount = x.RoomsCount,
+                District = x.District,
+                UpdatedAt = x.UpdatedAt,
+            })
+            .ToListAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Compares each flat with the flats of the same area and finish, see <see cref="PeerSelector"/>.
     /// </summary>
@@ -335,9 +385,7 @@ public sealed class AdvertisementService : IAdvertisementService
             .ToArray();
 
         var flats = await _dbContext.Advertisements
-            .Where(x => x.ReadyAt != null && x.DeletedAt == null)
-            // a flat with several advertisements is one flat of the market, as in the value score
-            .Where(x => x.DuplicateOfId == null)
+            .WhereMainAndShown()
             .Where(x => ((x.TextTags | x.FlatRiskTags) & DescriptionTagExtensions.NotComparable) == 0)
             .Where(x => districts.Contains(x.District!))
             .Select(x => new ComparedFlat(
@@ -355,7 +403,7 @@ public sealed class AdvertisementService : IAdvertisementService
                 advertisement.SquareMeterPrice,
                 advertisement.Square);
 
-            if (PeerSelector.Find(flat, flats.Where(x => x.Id != advertisement.DuplicateOfId)) is not { } peers)
+            if (PeerSelector.Find(flat, flats) is not { } peers)
             {
                 continue;
             }

@@ -1,6 +1,7 @@
 using Laraue.Apps.RealEstate.AppServices.Services;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess.Models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using Xunit.Categories;
@@ -46,6 +47,24 @@ public sealed class AdvertisementStatsServiceTests : TestWithDatabase
 
         Assert.Equal(4, stats.Flats);
         Assert.Equal(3, stats.FlatsWithRiskFlags);
+    }
+
+    [Fact]
+    public async Task GetStats_ShouldCountAFlatOnce_WhenItHasSeveralAdvertisementsAsync()
+    {
+        await AddAsync("1", Ready, deletedAt: null, analyzed: true, PhotoType.Kitchen);
+        await AddAsync("2", Ready, deletedAt: null, analyzed: true, PhotoType.Kitchen);
+        var mainId = DbContext.Advertisements.Single(x => x.SourceId == "1").Id;
+        await DbContext.Advertisements.ExecuteUpdateAsync(
+            x => x.SetProperty(y => y.FlatRiskTags, DescriptionTags.RentedOut));
+        await DbContext.Advertisements
+            .Where(x => x.SourceId == "2")
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.DuplicateOfId, mainId));
+
+        var stats = await _service.GetStatsAsync();
+
+        // both advertisements were looked at
+        Assert.Equal(new AdvertisementStatsDto(Flats: 1, PhotosAnalyzed: 2, DescriptionsRead: 2, FlatsWithRiskFlags: 1), stats);
     }
 
     [Fact]

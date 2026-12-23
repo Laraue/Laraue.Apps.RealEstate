@@ -115,7 +115,7 @@ public sealed class RecognizeFlatsJob(
             return new TextState(flat.TextTags, flat.TextAnalyzedAt, flat.TextModelVersion, IsNew: false);
         }
 
-        return new TextState(tagger.Tag(flat.ShortDescription), dateTimeProvider.UtcNow, tagger.Version, IsNew: true);
+        return new TextState(tagger.Tag(flat.ShortDescription, flat.Square), dateTimeProvider.UtcNow, tagger.Version, IsNew: true);
     }
 
     /// <summary>
@@ -136,7 +136,7 @@ public sealed class RecognizeFlatsJob(
                     && (x.TextAnalyzedAt == null || x.TextModelVersion != version))
                 .OrderBy(x => x.Id)
                 .Take(BackfillBatchSize)
-                .Select(x => new { x.Id, x.CrawledAt, x.ShortDescription })
+                .Select(x => new { x.Id, x.CrawledAt, x.ShortDescription, x.Square })
                 .ToListAsync(cancellationToken);
 
             if (batch.Count == 0)
@@ -146,7 +146,7 @@ public sealed class RecognizeFlatsJob(
 
             foreach (var item in batch)
             {
-                var tags = tagger.Tag(item.ShortDescription);
+                var tags = tagger.Tag(item.ShortDescription, item.Square);
                 var now = dateTimeProvider.UtcNow;
 
                 // a flat changed by the crawler meanwhile keeps no tags and is taken again by the next run

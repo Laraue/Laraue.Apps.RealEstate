@@ -185,13 +185,16 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
         Assert.Equal(0, result.Scored);
     }
 
-    [Fact]
-    public async Task Recalculate_ShouldTakeAwayTheScore_WhenTheFlatStopsBeingRankedAsync()
+    [Theory]
+    [InlineData(DescriptionTags.RentedOut)]
+    [InlineData(DescriptionTags.NotAFlat)]
+    [InlineData(DescriptionTags.AreaNotAllLiving)]
+    public async Task Recalculate_ShouldTakeAwayTheScore_WhenTheFlatStopsBeingRankedAsync(DescriptionTags tag)
     {
         await _service.RecalculateAsync();
         await DbContext.Advertisements
             .Where(x => x.SourceId == "flat-0")
-            .ExecuteUpdateAsync(x => x.SetProperty(y => y.TextTags, DescriptionTags.RentedOut));
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.TextTags, tag));
 
         await _service.RecalculateAsync();
 
@@ -227,21 +230,37 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
         Assert.Null((await GetAsync("flat-0")).ValueScore);
     }
 
-    [Fact]
-    public async Task Recalculate_ShouldNotCompareWithAFlatWithATenantAsync()
+    [Theory]
+    [InlineData(DescriptionTags.RentedOut)]
+    [InlineData(DescriptionTags.NotAFlat)]
+    [InlineData(DescriptionTags.AreaNotAllLiving)]
+    public async Task Recalculate_ShouldNotCompareWithAFlat_WhenItsPriceIsNotComparableAsync(DescriptionTags tag)
     {
-        // a seventh, cheap flat with a tenant must not pull the price of similar flats down
-        var rented = Flat("rented", 20_000);
-        rented.TextTags = DescriptionTags.RentedOut;
-        DbContext.Advertisements.Add(rented);
+        // a seventh, cheap flat of this kind must not pull the price of similar flats down
+        var other = Flat("other", 20_000);
+        other.TextTags = tag;
+        DbContext.Advertisements.Add(other);
         await DbContext.SaveChangesAsync();
         await _service.RecalculateAsync();
-        var withTenant = (await GetAsync("flat-0")).ValueScore;
+        var withOther = (await GetAsync("flat-0")).ValueScore;
 
-        await DbContext.Advertisements.Where(x => x.SourceId == "rented").ExecuteDeleteAsync();
+        await DbContext.Advertisements.Where(x => x.SourceId == "other").ExecuteDeleteAsync();
         await _service.RecalculateAsync();
 
-        Assert.Equal(withTenant, (await GetAsync("flat-0")).ValueScore);
+        Assert.NotNull(withOther);
+        Assert.Equal(withOther, (await GetAsync("flat-0")).ValueScore);
+    }
+
+    [Fact]
+    public async Task Recalculate_ShouldScoreAFlat_WhenItsTextSaysNothingAboutItAsync()
+    {
+        await DbContext.Advertisements
+            .Where(x => x.SourceId == "flat-0")
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.TextTags, DescriptionTags.NoFlatInfo));
+
+        await _service.RecalculateAsync();
+
+        Assert.NotNull((await GetAsync("flat-0")).ValueScore);
     }
 
     [Fact]

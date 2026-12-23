@@ -124,6 +124,22 @@ public class AdvertisementProcessorTests : TestWithDatabase
         Assert.Null(saved.TextModelVersion);
     }
 
+    [Fact]
+    public async Task Process_KnownFlatWithChangedArea_ResetsTextTags()
+    {
+        await ProcessAsync(Flat with { ShortDescription = "Urgent sale" });
+        await MarkTextAnalyzedAsync();
+
+        await ProcessAsync(Flat with { ShortDescription = "Urgent sale", Square = 60 });
+        DbContext.ChangeTracker.Clear();
+
+        var saved = await DbContext.Advertisements.SingleAsync();
+        Assert.Equal(60, saved.Square);
+        Assert.Equal(DescriptionTags.None, saved.TextTags);
+        Assert.Null(saved.TextAnalyzedAt);
+        Assert.Null(saved.TextModelVersion);
+    }
+
     private async Task MarkTextAnalyzedAsync()
     {
         await DbContext.Advertisements.ExecuteUpdateAsync(update => update

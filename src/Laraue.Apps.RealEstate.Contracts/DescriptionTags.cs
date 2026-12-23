@@ -29,4 +29,13 @@ public enum DescriptionTags : long
 
     /// <summary>The furniture is a part of the sale.</summary>
     FurnitureIncluded = 1 << 6,
+
+    /// <summary>What is sold is not a flat: a shop, an office, a garage, a whole house or land.</summary>
+    NotAFlat = 1 << 7,
+
+    /// <summary>A large part of the listed area is not living space: a yard, a terrace, an attic or a basement.</summary>
+    AreaNotAllLiving = 1 << 8,
+
+    /// <summary>The text says nothing about the flat itself, or there is no text.</summary>
+    NoFlatInfo = 1 << 9,
 }

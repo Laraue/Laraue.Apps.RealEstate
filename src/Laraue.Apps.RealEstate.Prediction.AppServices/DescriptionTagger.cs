@@ -16,9 +16,12 @@ public interface IDescriptionTagger
     int Version { get; }
 
     /// <summary>
-    /// The facts a description states. An empty description states none.
+    /// The facts a description states. An empty description says nothing about the flat, so it gets
+    /// <see cref="DescriptionTags.NoFlatInfo"/> alone.
     /// </summary>
-    DescriptionTags Tag(string? description);
+    /// <param name="description">The text of the advertisement.</param>
+    /// <param name="square">The listed area in square meters, which the sizes in the text are compared with.</param>
+    DescriptionTags Tag(string? description, decimal square);
 }
 
 /// <summary>
@@ -27,6 +30,8 @@ public interface IDescriptionTagger
 public sealed class DescriptionTagger : IDescriptionTagger, IDisposable
 {
     private const int MaxCharacters = 2000;
+    private const string TextInput = "text";
+    private const string HintsInput = "hints";
 
     private readonly InferenceSession _session;
     private readonly DescriptionTags[] _tags;
@@ -57,10 +62,15 @@ public sealed class DescriptionTagger : IDescriptionTagger, IDisposable
 
     public int Version { get; }
 
-    public DescriptionTags Tag(string? description)
+    public DescriptionTags Tag(string? description, decimal square)
     {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return DescriptionTags.NoFlatInfo;
+        }
+
         var result = DescriptionTags.None;
-        foreach (var (tag, probability) in Predict(description))
+        foreach (var (tag, probability) in Predict(description, square))
         {
             if (probability >= _thresholds[Array.IndexOf(_tags, tag)])
             {
@@ -74,15 +84,27 @@ public sealed class DescriptionTagger : IDescriptionTagger, IDisposable
     /// <summary>
     /// The probability of each tag the model knows. An empty description gets none.
     /// </summary>
-    public IReadOnlyDictionary<DescriptionTags, float> Predict(string? description)
+    public IReadOnlyDictionary<DescriptionTags, float> Predict(string? description, decimal square)
     {
         if (string.IsNullOrWhiteSpace(description))
         {
             return new Dictionary<DescriptionTags, float>();
         }
 
-        var input = NamedOnnxValue.CreateFromTensor("text", new DenseTensor<string>(new[] { Normalize(description) }, [1, 1]));
-        using var outputs = _session.Run([input], ["probabilities"]);
+        var text = Normalize(description);
+        var inputs = new List<NamedOnnxValue>
+        {
+            NamedOnnxValue.CreateFromTensor(TextInput, new DenseTensor<string>(new[] { text }, [1, 1])),
+        };
+
+        // the first model file reads the text only
+        if (_session.InputMetadata.ContainsKey(HintsInput))
+        {
+            inputs.Add(NamedOnnxValue.CreateFromTensor(
+                HintsInput, new DenseTensor<float>(SizeHints.Calculate(text, square), [1, SizeHints.Count])));
+        }
+
+        using var outputs = _session.Run(inputs, ["probabilities"]);
 
         // one tensor [1, 2] for each tag: the probability of no and of yes
         var tensors = outputs.Single().AsEnumerable<NamedOnnxValue>().ToArray();

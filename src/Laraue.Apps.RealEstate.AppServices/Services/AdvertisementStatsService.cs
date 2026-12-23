@@ -33,10 +33,12 @@ public sealed class AdvertisementStatsService : IAdvertisementStatsService
                     .AsNoTracking()
                     .Where(x => x.ReadyAt != null && x.DeletedAt == null);
 
-                var flats = await shown.CountAsync(cancellationToken);
+                var mains = shown.WhereMainAndShown();
+
+                var flats = await mains.CountAsync(cancellationToken);
                 var read = await shown.CountAsync(x => x.TextAnalyzedAt != null, cancellationToken);
-                var trusted = await shown.CountAsync(
-                    x => x.TextAnalyzedAt != null && (x.TextTags & DescriptionTagExtensions.Risky) == 0,
+                var trusted = await mains.CountAsync(
+                    x => x.TextAnalyzedAt != null && ((x.TextTags | x.FlatRiskTags) & DescriptionTagExtensions.Risky) == 0,
                     cancellationToken);
                 var photos = await shown
                     .SelectMany(x => x.LinkedImages)

@@ -36,8 +36,8 @@ public sealed record AdvertisementDto
     public required bool IsDesign { get; init; }
 
     /// <summary>
-    /// The tags set by the description, as the model calls them (<c>rented_out</c>). Empty when none is set,
-    /// and also while <see cref="IsTextAnalyzed"/> is false.
+    /// The tags set by the description, as the model calls them (<c>rented_out</c>), with the risky tags of the other
+    /// advertisements of the same flat. Empty when none is set.
     /// </summary>
     public IReadOnlyList<string> Tags => TextTags.ToNames();
 
@@ -100,6 +100,16 @@ public sealed record AdvertisementDto
     /// The main advertisement of the same flat, only that one is ranked. Null when this is the main one or the only one.
     /// </summary>
     public long? DuplicateOfId { get; init; }
+
+    /// <summary>
+    /// How many more advertisements the flat has. Set in the list only.
+    /// </summary>
+    public int? OtherAdvertisementsCount { get; set; }
+
+    /// <summary>
+    /// The other advertisements of the flat, the main one first. Set for one flat only, null in the list.
+    /// </summary>
+    public IReadOnlyList<OtherAdvertisementDto>? OtherAdvertisements { get; init; }
 
     public required IEnumerable<AdvertisementMetroStationDto> MetroStations { get; init; }
     public required IEnumerable<AdvertisementImageDto> Images { get; init; }

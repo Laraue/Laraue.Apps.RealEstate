@@ -5,7 +5,7 @@ namespace Laraue.Apps.RealEstate.Contracts;
 public interface IAdvertisementService
 {
     /// <summary>
-    /// Get top advertisements for the passed criteria.
+    /// Get top advertisements for the passed criteria. A flat with several advertisements is there once, by its main one.
     /// </summary>
     /// <returns></returns>
     Task<IShortPaginatedResult<AdvertisementDto>> GetAdvertisementsAsync(

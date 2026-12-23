@@ -245,6 +245,8 @@ public sealed class AdvertisementService : IAdvertisementService
 
         if (advertisement is not null)
         {
+            await EnrichMarketPrice([advertisement], cancellationToken);
+
             // the photos of one flat carry what the model saw on them, the list's photos do not
             var photos = await _dbContext.AdvertisementImages
                 .AsNoTracking()
@@ -403,7 +405,8 @@ public sealed class AdvertisementService : IAdvertisementService
                 advertisement.SquareMeterPrice,
                 advertisement.Square);
 
-            if (PeerSelector.Find(flat, flats) is not { } peers)
+            // the main advertisement of the same flat is not another flat of the market
+            if (PeerSelector.Find(flat, flats.Where(x => x.Id != advertisement.DuplicateOfId)) is not { } peers)
             {
                 continue;
             }

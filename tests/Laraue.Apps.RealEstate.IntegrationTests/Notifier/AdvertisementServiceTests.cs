@@ -240,6 +240,15 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
 
         Assert.Equal(6, results.Data.Single(x => x.SourceId == "30").ComparedFlatsCount);
         Assert.Equal(6, results.Data.Single(x => x.SourceId == "31").ComparedFlatsCount);
+
+        // the page of a flat says the same as the list, the page of its other advertisement leaves the main one out
+        var ofMain = (await _service.FindAdvertisementAsync(main.Id)).Advertisement!;
+        Assert.Equal(6, ofMain.ComparedFlatsCount);
+        Assert.Equal("Saburtalo", ofMain.ComparedArea);
+        Assert.Equal(1000 * 50, ofMain.PredictedMarketPrice);
+        var ofDuplicate = (await _service.FindAdvertisementAsync(duplicate.Id)).Advertisement!;
+        Assert.Equal(6, ofDuplicate.ComparedFlatsCount);
+        Assert.Equal(1000 * 50, ofDuplicate.PredictedMarketPrice);
     }
 
     /// <summary>

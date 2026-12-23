@@ -28,7 +28,9 @@ builder.Services.Configure<TelegramNetOptions>(builder.Configuration.GetSection(
 builder.Services.AddTelegramCore();
 
 builder.Services.AddDbContext<AdvertisementsDbContext>(s =>
-    s.UseNpgsql(builder.Configuration.GetConnectionString("Postgre"))
+    s.UseNpgsql(
+            builder.Configuration.GetConnectionString("Postgre"),
+            npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
         .UseSnakeCaseNamingConvention());
 builder.Services.AddLinq2Db();
 

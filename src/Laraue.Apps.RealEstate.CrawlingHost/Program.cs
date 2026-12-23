@@ -17,7 +17,9 @@ services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 
 // Configure database
 services.AddDbContext<AdvertisementsDbContext>(s =>
-    s.UseNpgsql(builder.Configuration.GetConnectionString("Postgre"))
+    s.UseNpgsql(
+            builder.Configuration.GetConnectionString("Postgre"),
+            npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
         .UseSnakeCaseNamingConvention());
 
 services.AddScoped<IJobsDbContext>(sp => sp.GetRequiredService<AdvertisementsDbContext>());

@@ -10,7 +10,7 @@ using Xunit;
 namespace Laraue.Apps.RealEstate.IntegrationTests;
 
 [Collection("Database Tests")]
-public abstract class TestWithDatabase
+public abstract class TestWithDatabase : IDisposable
 {
     protected readonly AdvertisementsDbContext DbContext;
     
@@ -27,6 +27,11 @@ public abstract class TestWithDatabase
         ClearDb();
         SeedDb();
     }
+
+    /// <summary>
+    /// Closes the connection of the test, otherwise a run of all tests takes every connection the server allows.
+    /// </summary>
+    public virtual void Dispose() => DbContext.Dispose();
 
     private void ClearDb()
     {

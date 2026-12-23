@@ -17,7 +17,7 @@ using Xunit.Categories;
 namespace Laraue.Apps.RealEstate.IntegrationTests.Crawling;
 
 [IntegrationTest]
-public class TbilisiRentCrawlerJobTests : TestWithDatabase, IDisposable
+public class TbilisiRentCrawlerJobTests : TestWithDatabase
 {
     private const long Sale = 900001;
     private const long Rental = 900002;
@@ -241,9 +241,10 @@ public class TbilisiRentCrawlerJobTests : TestWithDatabase, IDisposable
         Assert.Equal(0, await DbContext.Advertisements.CountAsync(x => x.DeletedAt != null));
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         _collector.Dispose();
         _metrics.Dispose();
+        base.Dispose();
     }
 }

@@ -200,6 +200,7 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
     [InlineData(DescriptionTags.RentedOut)]
     [InlineData(DescriptionTags.NotAFlat)]
     [InlineData(DescriptionTags.AreaNotAllLiving)]
+    [InlineData(DescriptionTags.DeveloperListing)]
     public async Task Advertisements_WhenPriceOfAFlatIsNotComparable_AreNotComparedWithItAsync(DescriptionTags tag)
     {
         for (var i = 0; i < 6; i++)
@@ -245,7 +246,8 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
             Flat("36", 1000, 4, analyzed: false),
             Flat("37", 1000, 4, DescriptionTags.NotAFlat),
             Flat("38", 1000, 4, DescriptionTags.AreaNotAllLiving),
-            Flat("39", 1000, 4, DescriptionTags.NoFlatInfo));
+            Flat("39", 1000, 4, DescriptionTags.NoFlatInfo),
+            Flat("40", 1000, 4, DescriptionTags.NoFlatInfo | DescriptionTags.DeveloperListing));
         await DbContext.SaveChangesAsync();
 
         var results = await _service.GetAdvertisementsAsync(Everything(new Filter { Trusted = true, Areas = ["Saburtalo"] }));

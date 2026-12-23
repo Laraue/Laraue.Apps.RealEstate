@@ -101,16 +101,20 @@ public sealed class AdvertisementProcessor(
         model.ListedPrice = parsed.ListedPrice;
         model.Currency = parsed.Currency;
         model.RoomsCount = parsed.RoomsCount;
-        model.FloorNumber = parsed.FloorNumber;
         model.TotalFloorsNumber = parsed.TotalFloorsNumber;
-        // the tags come from the text and the listed area, so a change of either needs new ones
-        if (model.ShortDescription != parsed.ShortDescription || model.Square != parsed.Square)
+        // the tags come from these fields, so a change of any needs new ones
+        if (model.ShortDescription != parsed.ShortDescription
+            || model.Square != parsed.Square
+            || model.FloorNumber != parsed.FloorNumber
+            || model.Condition != parsed.Condition
+            || model.BuildingStatus != parsed.BuildingStatus)
         {
             model.TextTags = DescriptionTags.None;
             model.TextAnalyzedAt = null;
             model.TextModelVersion = null;
         }
 
+        model.FloorNumber = parsed.FloorNumber;
         model.Square = parsed.Square;
         model.ShortDescription = parsed.ShortDescription;
         model.UpdatedAt = parsed.UpdatedAt;

@@ -16,7 +16,7 @@ using Xunit.Categories;
 namespace Laraue.Apps.RealEstate.IntegrationTests.Crawling;
 
 [IntegrationTest]
-public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
+public class SsGeCrawlerJobTests : TestWithDatabase
 {
     private sealed class Client(
         Func<int, string> listPage,
@@ -291,9 +291,10 @@ public class SsGeCrawlerJobTests : TestWithDatabase, IDisposable
         Assert.Equal(PreviousStart - TimeSpan.FromMinutes(30), state.JobData.CutoffAt);
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         _collector.Dispose();
         _metrics.Dispose();
+        base.Dispose();
     }
 }

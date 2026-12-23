@@ -10,7 +10,7 @@ using Xunit.Categories;
 namespace Laraue.Apps.RealEstate.IntegrationTests.Recognition;
 
 [IntegrationTest]
-public class WorkerMetricsTests : TestWithDatabase, IDisposable
+public class WorkerMetricsTests : TestWithDatabase
 {
     private readonly ServiceProvider _services;
     private readonly WorkerMetrics _metrics;
@@ -37,12 +37,13 @@ public class WorkerMetricsTests : TestWithDatabase, IDisposable
         _listener.Start();
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         _listener.Dispose();
         _metrics.Dispose();
         // a meter made by the factory is disposed with the factory, otherwise it keeps reporting into the next test
         _services.Dispose();
+        base.Dispose();
     }
 
     private async Task AddFlatAsync(AdvertisementSource source, string id, DateTime firstSeenAt)

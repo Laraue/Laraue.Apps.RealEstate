@@ -1,7 +1,8 @@
 namespace Laraue.Apps.RealEstate.Contracts;
 
 /// <summary>
-/// Facts that the text of an advertisement states. The values are bits of one number in the database,
+/// Facts that an advertisement states: all but <see cref="DeveloperListing"/> come from its text, which a model reads.
+/// The values are bits of one number in the database,
 /// so a number is never reused: a tag that is dropped leaves a gap.
 /// </summary>
 [Flags]
@@ -38,4 +39,10 @@ public enum DescriptionTags : long
 
     /// <summary>The text says nothing about the flat itself, or there is no text.</summary>
     NoFlatInfo = 1 << 9,
+
+    /// <summary>
+    /// A developer advertises a project, not one finished flat, so the photos may be renderings. Set by a rule from the
+    /// fields of the advertisement, the model does not know this tag.
+    /// </summary>
+    DeveloperListing = 1 << 10,
 }

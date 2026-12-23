@@ -71,6 +71,10 @@ namespace Laraue.Apps.RealEstate.DataAccess.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("first_time_crawled_at");
 
+                    b.Property<long>("FlatRiskTags")
+                        .HasColumnType("bigint")
+                        .HasColumnName("flat_risk_tags");
+
                     b.Property<int?>("FlatType")
                         .HasColumnType("integer")
                         .HasColumnName("flat_type");

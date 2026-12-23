@@ -145,6 +145,44 @@ public sealed class DuplicateServiceTests : TestWithDatabase
         Assert.Equal(main == "cheap" ? "cheap" : null, await GetMainAsync("dear"));
     }
 
+    private Task<DescriptionTags[]> GetFlatRiskTagsAsync()
+    {
+        return DbContext.Advertisements.OrderBy(x => x.SourceId).Select(x => x.FlatRiskTags).ToArrayAsync();
+    }
+
+    [Fact]
+    public async Task Recalculate_RiskyTagsOfOneAdvertisement_AreTheTagsOfTheFlat()
+    {
+        await AddFlatAsync("1", 100_000, configure: x => x.TextTags = DescriptionTags.NotBuiltYet);
+        await AddFlatAsync("2", 100_000, configure: x =>
+            x.TextTags = DescriptionTags.RentedOut | DescriptionTags.FurnitureIncluded);
+        await AddFlatAsync("3", 110_000);
+        await AddFlatAsync("4", 100_000, [1, 2, 4], x => x.TextTags = DescriptionTags.RentedOut);
+
+        Assert.Equal(new DuplicateResult(2, 3), await _service.RecalculateAsync());
+
+        // the fourth one is another flat, its own tags are enough
+        const DescriptionTags flat = DescriptionTags.NotBuiltYet | DescriptionTags.RentedOut;
+        Assert.Equal([flat, flat, flat, DescriptionTags.None], await GetFlatRiskTagsAsync());
+        Assert.Equal(new DuplicateResult(2, 0), await _service.RecalculateAsync());
+    }
+
+    [Fact]
+    public async Task Recalculate_WhenTheRiskyAdvertisementIsArchived_ForgetsItsTags()
+    {
+        await AddFlatAsync("1", 100_000);
+        await AddFlatAsync("2", 100_000);
+        await AddFlatAsync("3", 100_000, configure: x => x.TextTags = DescriptionTags.NotBuiltYet);
+        await _service.RecalculateAsync();
+
+        await DbContext.Advertisements
+            .Where(x => x.SourceId == "3")
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.DeletedAt, Now));
+        await _service.RecalculateAsync();
+
+        Assert.All(await GetFlatRiskTagsAsync(), tags => Assert.Equal(DescriptionTags.None, tags));
+    }
+
     [Fact]
     public async Task Recalculate_PhotosWithoutFingerprint_AreNotTheSame()
     {

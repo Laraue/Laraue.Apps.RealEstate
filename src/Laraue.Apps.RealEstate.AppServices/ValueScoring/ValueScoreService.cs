@@ -76,7 +76,8 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
                 x.SquareMeterPrice,
                 x.Square,
                 x.TextAnalyzedAt != null,
-                x.TextTags,
+                x.TextTags | x.FlatRiskTags,
+                x.DuplicateOfId != null,
                 new Saved(x.ValueScore, x.ValuePercentile, x.ValuePoolSize, x.ValueArea)))
             .ToArrayAsync(cancellationToken);
 
@@ -143,20 +144,23 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
 
     /// <summary>
     /// Scores the flats that can be ranked: on sale, graded, with a description that was read and carries no risky
-    /// tag, and with enough similar flats to compare the price with.
+    /// tag, and with enough similar flats to compare the price with. A flat with several advertisements is counted once,
+    /// by its main one, and a risky tag of any of them is a tag of the flat.
     /// </summary>
     private static IReadOnlyDictionary<long, decimal> Score(Row[] rows)
     {
-        var graded = rows.Where(x => x is { RenovationRating: not null, SquareMeterPrice: > 0 }).ToArray();
+        var graded = rows
+            .Where(x => x is { IsDuplicate: false, RenovationRating: not null, SquareMeterPrice: > 0 })
+            .ToArray();
 
         var candidates = graded
-            .Where(x => (x.TextTags & DescriptionTagExtensions.NotComparable) == 0)
+            .Where(x => (x.Tags & DescriptionTagExtensions.NotComparable) == 0)
             .Select(ToDistrictFlat)
             .ToArray();
 
         var subjects = graded
             // the risk is not known until the description is read
-            .Where(x => x.IsTextAnalyzed && (x.TextTags & DescriptionTagExtensions.Risky) == 0)
+            .Where(x => x.IsTextAnalyzed && (x.Tags & DescriptionTagExtensions.Risky) == 0)
             .Select(ToDistrictFlat)
             .ToArray();
 
@@ -180,6 +184,7 @@ public sealed class ValueScoreService(AdvertisementsDbContext dbContext) : IValu
         decimal SquareMeterPrice,
         decimal Square,
         bool IsTextAnalyzed,
-        DescriptionTags TextTags,
+        DescriptionTags Tags,
+        bool IsDuplicate,
         Saved Saved);
 }

@@ -163,6 +163,12 @@ public sealed class Advertisement
     /// </summary>
     public long? DuplicateOfId { get; set; }
 
+    /// <summary>
+    /// The risky tags of all the advertisements of the flat, saved with each of them: what one seller says about
+    /// the flat is true for the others too. None for a flat that is advertised once. Set by the worker.
+    /// </summary>
+    public DescriptionTags FlatRiskTags { get; set; }
+
     public FlatType? FlatType { get; set; }
     
     public long? HouseId { get; set; }

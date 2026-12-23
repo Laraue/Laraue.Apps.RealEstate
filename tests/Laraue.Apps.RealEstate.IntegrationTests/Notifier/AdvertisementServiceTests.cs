@@ -219,6 +219,34 @@ public sealed class AdvertisementServiceTests : TestWithDatabase
     }
 
     [Fact]
+    public async Task Advertisements_OfOneFlat_AreComparedWithAsOneFlatAsync()
+    {
+        for (var i = 0; i < 7; i++)
+        {
+            DbContext.Advertisements.Add(Flat($"3{i}", pricePerMeter: 1000, grade: 4));
+        }
+
+        await DbContext.SaveChangesAsync();
+        var main = DbContext.Advertisements.Single(x => x.SourceId == "30");
+        var duplicate = Flat("38", pricePerMeter: 5000, grade: 4);
+        duplicate.DuplicateOfId = main.Id;
+        // the risky tag comes from another advertisement of this flat
+        var rented = Flat("39", pricePerMeter: 5000, grade: 4);
+        rented.FlatRiskTags = DescriptionTags.RentedOut;
+        DbContext.Advertisements.AddRange(duplicate, rented);
+        await DbContext.SaveChangesAsync();
+
+        var results = await _service.GetAdvertisementsAsync(Everything());
+
+        Assert.Equal(6, results.Data.Single(x => x.SourceId == "30").ComparedFlatsCount);
+        Assert.Equal(6, results.Data.Single(x => x.SourceId == "31").ComparedFlatsCount);
+        // not compared with its own main advertisement
+        var shown = results.Data.Single(x => x.SourceId == "38");
+        Assert.Equal(main.Id, shown.DuplicateOfId);
+        Assert.Equal(6, shown.ComparedFlatsCount);
+    }
+
+    [Fact]
     public async Task Advertisements_AreShownWithTheTagsOfTheirDescriptionAsync()
     {
         DbContext.Advertisements.Add(Flat("30", 1000, 4, DescriptionTags.UrgentSale | DescriptionTags.RentedOut));

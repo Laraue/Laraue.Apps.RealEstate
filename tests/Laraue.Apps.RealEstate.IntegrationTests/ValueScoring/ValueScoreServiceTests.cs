@@ -266,6 +266,51 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
     }
 
     [Fact]
+    public async Task Recalculate_ShouldCountAFlatOnce_WhenItHasSeveralAdvertisementsAsync()
+    {
+        await _service.RecalculateAsync();
+        var alone = await GetAsync("flat-1");
+
+        // two more advertisements of the cheapest flat: not ranked, and they don't change the others
+        var mainId = (await GetAsync("flat-0")).Id;
+        for (var i = 0; i < 2; i++)
+        {
+            var duplicate = Flat($"duplicate-{i}", 100_000);
+            duplicate.DuplicateOfId = mainId;
+            duplicate.ValueScore = 1;
+            DbContext.Advertisements.Add(duplicate);
+        }
+
+        await DbContext.SaveChangesAsync();
+
+        var result = await _service.RecalculateAsync();
+
+        Assert.Equal(6, result.Scored);
+        Assert.Null((await GetAsync("duplicate-0")).ValueScore);
+        var flat = await GetAsync("flat-1");
+        Assert.Equal(alone.ValueScore, flat.ValueScore);
+        Assert.Equal(alone.ValuePercentile, flat.ValuePercentile);
+        Assert.Equal(6, flat.ValuePoolSize);
+    }
+
+    [Theory]
+    // a flat with a tenant is not compared with, so the five others have too few similar flats
+    [InlineData(DescriptionTags.RentedOut, 0)]
+    [InlineData(DescriptionTags.NotBuiltYet, 5)]
+    public async Task Recalculate_ShouldNotScoreAFlat_WhenAnotherAdvertisementOfItIsRiskyAsync(
+        DescriptionTags tag, int scored)
+    {
+        await DbContext.Advertisements
+            .Where(x => x.SourceId == "flat-0")
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.FlatRiskTags, tag));
+
+        var result = await _service.RecalculateAsync();
+
+        Assert.Equal(scored, result.Scored);
+        Assert.Null((await GetAsync("flat-0")).ValueScore);
+    }
+
+    [Fact]
     public async Task Recalculate_ShouldRankEachDistrictAloneAsync()
     {
         // the flats of another district cost much more, they must not change the position of the flats of Vake

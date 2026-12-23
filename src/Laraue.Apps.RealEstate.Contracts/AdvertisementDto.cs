@@ -96,6 +96,11 @@ public sealed record AdvertisementDto
     /// </summary>
     public string? ValueArea { get; init; }
 
+    /// <summary>
+    /// The main advertisement of the same flat, only that one is ranked. Null when this is the main one or the only one.
+    /// </summary>
+    public long? DuplicateOfId { get; init; }
+
     public required IEnumerable<AdvertisementMetroStationDto> MetroStations { get; init; }
     public required IEnumerable<AdvertisementImageDto> Images { get; init; }
 }

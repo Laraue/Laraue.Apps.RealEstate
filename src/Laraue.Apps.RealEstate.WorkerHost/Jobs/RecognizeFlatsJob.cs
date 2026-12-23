@@ -115,7 +115,22 @@ public sealed class RecognizeFlatsJob(
             return new TextState(flat.TextTags, flat.TextAnalyzedAt, flat.TextModelVersion, IsNew: false);
         }
 
-        return new TextState(tagger.Tag(flat.ShortDescription, flat.Square), dateTimeProvider.UtcNow, tagger.Version, IsNew: true);
+        var tags = GetTags(flat.ShortDescription, flat.Square, flat.FloorNumber, flat.Condition, flat.BuildingStatus);
+
+        return new TextState(tags, dateTimeProvider.UtcNow, tagger.Version, IsNew: true);
+    }
+
+    /// <summary>
+    /// The tags the model reads in the text, with the one that comes from the fields of the advertisement.
+    /// </summary>
+    private DescriptionTags GetTags(
+        string? description, decimal square, int floorNumber, string? condition, string? buildingStatus)
+    {
+        var tags = tagger.Tag(description, square);
+
+        return DeveloperListing.Matches(floorNumber, condition, buildingStatus)
+            ? tags | DescriptionTags.DeveloperListing
+            : tags;
     }
 
     /// <summary>
@@ -136,7 +151,10 @@ public sealed class RecognizeFlatsJob(
                     && (x.TextAnalyzedAt == null || x.TextModelVersion != version))
                 .OrderBy(x => x.Id)
                 .Take(BackfillBatchSize)
-                .Select(x => new { x.Id, x.CrawledAt, x.ShortDescription, x.Square })
+                .Select(x => new
+                {
+                    x.Id, x.CrawledAt, x.ShortDescription, x.Square, x.FloorNumber, x.Condition, x.BuildingStatus,
+                })
                 .ToListAsync(cancellationToken);
 
             if (batch.Count == 0)
@@ -146,7 +164,8 @@ public sealed class RecognizeFlatsJob(
 
             foreach (var item in batch)
             {
-                var tags = tagger.Tag(item.ShortDescription, item.Square);
+                var tags = GetTags(
+                    item.ShortDescription, item.Square, item.FloorNumber, item.Condition, item.BuildingStatus);
                 var now = dateTimeProvider.UtcNow;
 
                 // a flat changed by the crawler meanwhile keeps no tags and is taken again by the next run

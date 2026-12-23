@@ -17,7 +17,7 @@ using Xunit.Categories;
 namespace Laraue.Apps.RealEstate.IntegrationTests.Recognition;
 
 [IntegrationTest]
-public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
+public class RecognizeFlatsJobTests : TestWithDatabase
 {
     private readonly MetricsCollector _collector = new(WorkerMetrics.MeterName);
     private readonly WorkerMetrics _metrics;
@@ -31,10 +31,11 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
             new DateTimeProvider());
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         _collector.Dispose();
         _metrics.Dispose();
+        base.Dispose();
     }
 
     /// <summary>
@@ -126,6 +127,7 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
             SourceId = id,
             CityId = 1,
             Condition = condition,
+            FloorNumber = 3,
             ShortDescription = description,
             UpdatedAt = new DateTime(2026, 01, 01, 0, 0, 0, DateTimeKind.Utc),
             LinkedImages = photos
@@ -347,6 +349,42 @@ public class RecognizeFlatsJobTests : TestWithDatabase, IDisposable
         await RunAsync();
 
         Assert.Equal(61.5m, _tagger.LastSquare);
+    }
+
+    [Fact]
+    public async Task Job_NewDeveloperListing_IsFlaggedNextToTheTagsOfItsText()
+    {
+        await AddFlatAsync("1", null, ["6"], "urgent", flat => flat.FloorNumber = 0);
+
+        await RunAsync();
+        DbContext.ChangeTracker.Clear();
+
+        Assert.Equal(
+            DescriptionTags.UrgentSale | DescriptionTags.DeveloperListing,
+            (await DbContext.Advertisements.SingleAsync()).TextTags);
+        Assert.Equal(1, _collector.Get("recognition.text_tags|tag=developer_listing"));
+    }
+
+    [Fact]
+    public async Task Job_GradedDeveloperListingWithoutTags_IsFlagged()
+    {
+        var readyAt = new DateTime(2026, 01, 01, 0, 0, 0, DateTimeKind.Utc);
+        await AddFlatAsync("1", null, [], null, flat =>
+        {
+            flat.FloorNumber = 0;
+            flat.PredictedAt = flat.ReadyAt = readyAt;
+        });
+        await AddFlatAsync("2", "Newly renovated", [], null, flat =>
+        {
+            flat.FloorNumber = 0;
+            flat.PredictedAt = flat.ReadyAt = readyAt;
+        });
+
+        await RunAsync();
+        DbContext.ChangeTracker.Clear();
+
+        var tags = await DbContext.Advertisements.OrderBy(x => x.SourceId).Select(x => x.TextTags).ToArrayAsync();
+        Assert.Equal([DescriptionTags.DeveloperListing, DescriptionTags.None], tags);
     }
 
     [Fact]

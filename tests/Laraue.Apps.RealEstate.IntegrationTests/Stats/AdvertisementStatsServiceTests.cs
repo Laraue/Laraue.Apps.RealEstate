@@ -30,7 +30,22 @@ public sealed class AdvertisementStatsServiceTests : TestWithDatabase
 
         var stats = await _service.GetStatsAsync();
 
-        Assert.Equal(new AdvertisementStatsDto(Flats: 2, PhotosAnalyzed: 3, DescriptionsRead: 1), stats);
+        Assert.Equal(new AdvertisementStatsDto(Flats: 2, PhotosAnalyzed: 3, DescriptionsRead: 1, FlatsWithRiskFlags: 1), stats);
+    }
+
+    [Fact]
+    public async Task GetStats_ShouldCountFlatsThatTrustedSearchHides_WhenSomeHaveRiskFlagsAsync()
+    {
+        await AddAsync("1", Ready, deletedAt: null, analyzed: true, DescriptionTags.OwnerDirect);
+        await AddAsync("2", Ready, deletedAt: null, analyzed: true, DescriptionTags.DeveloperListing);
+        await AddAsync("3", Ready, deletedAt: null, analyzed: true, DescriptionTags.RentedOut | DescriptionTags.UrgentSale);
+        await AddAsync("4", Ready, deletedAt: null, analyzed: false, DescriptionTags.None);
+        await AddAsync("5", Ready, deletedAt: Ready.AddDays(1), analyzed: true, DescriptionTags.RentedOut);
+
+        var stats = await _service.GetStatsAsync();
+
+        Assert.Equal(4, stats.Flats);
+        Assert.Equal(3, stats.FlatsWithRiskFlags);
     }
 
     [Fact]
@@ -56,11 +71,22 @@ public sealed class AdvertisementStatsServiceTests : TestWithDatabase
         Assert.Equal(first, second);
     }
 
+    private Task AddAsync(
+        string sourceId,
+        DateTime? readyAt,
+        DateTime? deletedAt,
+        bool analyzed,
+        params PhotoType?[] photos)
+    {
+        return AddAsync(sourceId, readyAt, deletedAt, analyzed, DescriptionTags.None, photos);
+    }
+
     private async Task AddAsync(
         string sourceId,
         DateTime? readyAt,
         DateTime? deletedAt,
         bool analyzed,
+        DescriptionTags tags,
         params PhotoType?[] photos)
     {
         DbContext.Advertisements.Add(new Advertisement
@@ -72,6 +98,7 @@ public sealed class AdvertisementStatsServiceTests : TestWithDatabase
             ReadyAt = readyAt,
             DeletedAt = deletedAt,
             TextAnalyzedAt = analyzed ? Ready : null,
+            TextTags = tags,
             LinkedImages = photos
                 .Select((type, index) => new AdvertisementImage
                 {

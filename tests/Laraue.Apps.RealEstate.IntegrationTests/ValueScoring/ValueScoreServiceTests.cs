@@ -189,6 +189,7 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
     [InlineData(DescriptionTags.RentedOut)]
     [InlineData(DescriptionTags.NotAFlat)]
     [InlineData(DescriptionTags.AreaNotAllLiving)]
+    [InlineData(DescriptionTags.DeveloperListing)]
     public async Task Recalculate_ShouldTakeAwayTheScore_WhenTheFlatStopsBeingRankedAsync(DescriptionTags tag)
     {
         await _service.RecalculateAsync();
@@ -234,6 +235,7 @@ public sealed class ValueScoreServiceTests : TestWithDatabase
     [InlineData(DescriptionTags.RentedOut)]
     [InlineData(DescriptionTags.NotAFlat)]
     [InlineData(DescriptionTags.AreaNotAllLiving)]
+    [InlineData(DescriptionTags.DeveloperListing)]
     public async Task Recalculate_ShouldNotCompareWithAFlat_WhenItsPriceIsNotComparableAsync(DescriptionTags tag)
     {
         // a seventh, cheap flat of this kind must not pull the price of similar flats down

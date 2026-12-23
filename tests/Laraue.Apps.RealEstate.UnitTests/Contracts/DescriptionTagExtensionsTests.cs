@@ -12,6 +12,7 @@ public class DescriptionTagExtensionsTests
     [InlineData(DescriptionTags.NotAFlat, "not_a_flat")]
     [InlineData(DescriptionTags.AreaNotAllLiving, "area_not_all_living")]
     [InlineData(DescriptionTags.NoFlatInfo, "no_flat_info")]
+    [InlineData(DescriptionTags.DeveloperListing, "developer_listing")]
     public void ToName_IsTheNameTheModelUses(DescriptionTags tag, string expected)
     {
         Assert.Equal(expected, tag.ToName());
@@ -39,8 +40,8 @@ public class DescriptionTagExtensionsTests
     {
         Assert.Equal(
             [
-                "area_not_all_living", "extras_priced_separately", "installment_plan", "not_a_flat", "not_built_yet",
-                "rented_out",
+                "area_not_all_living", "developer_listing", "extras_priced_separately", "installment_plan", "not_a_flat",
+                "not_built_yet", "rented_out",
             ],
             DescriptionTagExtensions.Risky.ToNames().Order());
     }
@@ -49,7 +50,7 @@ public class DescriptionTagExtensionsTests
     public void NotComparable_IsAPartOfRisky()
     {
         Assert.Equal(
-            ["area_not_all_living", "not_a_flat", "rented_out"],
+            ["area_not_all_living", "developer_listing", "not_a_flat", "rented_out"],
             DescriptionTagExtensions.NotComparable.ToNames().Order());
         Assert.True(DescriptionTagExtensions.Risky.HasFlag(DescriptionTagExtensions.NotComparable));
     }
@@ -59,7 +60,7 @@ public class DescriptionTagExtensionsTests
     {
         var names = Enum.GetValues<DescriptionTags>().Aggregate((x, y) => x | y).ToRussianNames();
 
-        Assert.Equal(10, names.Count);
+        Assert.Equal(11, names.Count);
         Assert.DoesNotContain(names, x => x.Contains('_'));
     }
 

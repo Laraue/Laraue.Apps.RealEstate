@@ -140,6 +140,27 @@ public class AdvertisementProcessorTests : TestWithDatabase
         Assert.Null(saved.TextModelVersion);
     }
 
+    [Theory]
+    [InlineData(0, "Newly renovated", "New building")]
+    [InlineData(2, "Old renovated", "New building")]
+    [InlineData(2, "Newly renovated", "Old built")]
+    public async Task Process_KnownFlatWithChangedFloorConditionOrBuilding_ResetsTextTags(
+        int floorNumber, string condition, string buildingStatus)
+    {
+        var flat = Flat with { ShortDescription = "Urgent sale", Condition = "Newly renovated", BuildingStatus = "New building" };
+        await ProcessAsync(flat);
+        await MarkTextAnalyzedAsync();
+
+        await ProcessAsync(flat with { FloorNumber = floorNumber, Condition = condition, BuildingStatus = buildingStatus });
+        DbContext.ChangeTracker.Clear();
+
+        var saved = await DbContext.Advertisements.SingleAsync();
+        Assert.Equal((floorNumber, condition, buildingStatus), (saved.FloorNumber, saved.Condition, saved.BuildingStatus));
+        Assert.Equal(DescriptionTags.None, saved.TextTags);
+        Assert.Null(saved.TextAnalyzedAt);
+        Assert.Null(saved.TextModelVersion);
+    }
+
     private async Task MarkTextAnalyzedAsync()
     {
         await DbContext.Advertisements.ExecuteUpdateAsync(update => update

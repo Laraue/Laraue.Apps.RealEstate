@@ -35,6 +35,9 @@ public sealed class AdvertisementStatsService : IAdvertisementStatsService
 
                 var flats = await shown.CountAsync(cancellationToken);
                 var read = await shown.CountAsync(x => x.TextAnalyzedAt != null, cancellationToken);
+                var trusted = await shown.CountAsync(
+                    x => x.TextAnalyzedAt != null && (x.TextTags & DescriptionTagExtensions.Risky) == 0,
+                    cancellationToken);
                 var photos = await shown
                     .SelectMany(x => x.LinkedImages)
                     .Where(x => x.Image.PhotoType != null)
@@ -42,7 +45,7 @@ public sealed class AdvertisementStatsService : IAdvertisementStatsService
                     .Distinct()
                     .CountAsync(cancellationToken);
 
-                return new AdvertisementStatsDto(flats, photos, read);
+                return new AdvertisementStatsDto(flats, photos, read, flats - trusted);
             }))!;
     }
 }

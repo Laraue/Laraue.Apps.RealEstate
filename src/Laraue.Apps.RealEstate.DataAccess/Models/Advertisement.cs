@@ -157,6 +157,12 @@ public sealed class Advertisement
     [MaxLength(200)]
     public string? ValueArea { get; set; }
 
+    /// <summary>
+    /// The main advertisement of the same flat. Null for the main one itself and for a flat that is advertised once.
+    /// Set by the worker.
+    /// </summary>
+    public long? DuplicateOfId { get; set; }
+
     public FlatType? FlatType { get; set; }
     
     public long? HouseId { get; set; }

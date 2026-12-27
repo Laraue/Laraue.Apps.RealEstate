@@ -32,8 +32,11 @@ public sealed class AdvertisementsDbContext : DbContext, IJobsDbContext, IInterc
     public DbSet<CrawlingSession> CrawlingSessions { get; init; }
     
     public DbSet<CrawlingSessionAdvertisement> CrawlingSessionAdvertisements { get; init; }
-    public DbSet<Selection> Selections { get; init; }
     public DbSet<User> Users { get; init; }
+    public DbSet<FlatSearch> FlatSearches { get; init; }
+    public DbSet<SentFlat> SentFlats { get; init; }
+
+    public DbSet<BotProfileState> BotProfileStates { get; set; }
     public DbSet<InterceptorStateModel<Guid>> InterceptorState { get; set; }
     
     protected override void ConfigureConventions(
@@ -41,10 +44,6 @@ public sealed class AdvertisementsDbContext : DbContext, IJobsDbContext, IInterc
     {
         configurationBuilder.Properties<decimal>()
             .HavePrecision(18, 4);
-        
-        configurationBuilder
-            .Properties<MayBeRelativeDate>()
-            .HaveConversion<MayBeRelativeDateConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -98,8 +97,32 @@ public sealed class AdvertisementsDbContext : DbContext, IJobsDbContext, IInterc
         modelBuilder.Entity<CrawlingSessionAdvertisement>()
             .HasKey(x => new { x.AdvertisementId, x.CrawlingSessionId });
 
-        modelBuilder.Entity<Selection>()
-            .HasIndex(x => x.SentAt);
+        // two quick taps of a new user must not create two users
+        modelBuilder.Entity<User>()
+            .HasIndex(x => x.TelegramId)
+            .IsUnique();
+
+        modelBuilder.Entity<FlatSearch>(entity =>
+        {
+            entity.HasKey(x => x.UserId);
+            entity.HasOne(x => x.User)
+                .WithOne()
+                .HasForeignKey<FlatSearch>(x => x.UserId);
+            entity.HasIndex(x => x.NotifiedAt)
+                .HasFilter("notifications_since is not null");
+        });
+
+        modelBuilder.Entity<SentFlat>()
+            .HasKey(x => new { x.UserId, x.AdvertisementId });
+
+        modelBuilder.Entity<BotProfileState>(entity =>
+        {
+            entity.HasKey(x => x.LanguageCode);
+            entity.Property(x => x.LanguageCode).HasMaxLength(8);
+            entity.Property(x => x.Name).HasMaxLength(64);
+            entity.Property(x => x.ShortDescription).HasMaxLength(120);
+            entity.Property(x => x.Description).HasMaxLength(512);
+        });
 
         modelBuilder.Entity<TransportStop>()
             .HasIndex(x => new { x.CityId, x.Name })

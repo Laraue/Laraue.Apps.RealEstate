@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    
+
     <ItemGroup>
-      <ProjectReference Include="..\Laraue.Apps.RealEstate.DataAccess\Laraue.Apps.RealEstate.DataAccess.csproj" />
-      <ProjectReference Include="..\Laraue.Apps.RealEstate.AppServices\Laraue.Apps.RealEstate.AppServices.csproj" />
+        <PackageReference Include="Laraue.Telegram.NET.Core" Version="$(LaraueTelegramVersion)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Laraue.Apps.RealEstate.DataAccess\Laraue.Apps.RealEstate.DataAccess.csproj" />
+        <ProjectReference Include="..\Laraue.Apps.RealEstate.AppServices\Laraue.Apps.RealEstate.AppServices.csproj" />
     </ItemGroup>
 
 </Project>

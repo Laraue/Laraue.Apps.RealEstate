@@ -54,19 +54,4 @@ public class DescriptionTagExtensionsTests
             DescriptionTagExtensions.NotComparable.ToNames().Order());
         Assert.True(DescriptionTagExtensions.Risky.HasFlag(DescriptionTagExtensions.NotComparable));
     }
-
-    [Fact]
-    public void ToRussianNames_HasANameForEveryTag()
-    {
-        var names = Enum.GetValues<DescriptionTags>().Aggregate((x, y) => x | y).ToRussianNames();
-
-        Assert.Equal(11, names.Count);
-        Assert.DoesNotContain(names, x => x.Contains('_'));
-    }
-
-    [Fact]
-    public void ToRussianNames_ListsEveryTagSet()
-    {
-        Assert.Equal(["рассрочка", "от собственника"], (DescriptionTags.OwnerDirect | DescriptionTags.InstallmentPlan).ToRussianNames());
-    }
 }

@@ -12,13 +12,15 @@ namespace Laraue.Apps.RealEstate.IntegrationTests;
 [Collection("Database Tests")]
 public abstract class TestWithDatabase : IDisposable
 {
+    protected static readonly string ConnectionString = Environment.GetEnvironmentVariable("REAL_ESTATE_TEST_DB")
+        ?? "User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=test_real_estate;Command Timeout=0";
+
     protected readonly AdvertisementsDbContext DbContext;
     
     protected TestWithDatabase()
     {
         DbContext = new AdvertisementsDbContext(new DbContextOptionsBuilder()
-            .UseNpgsql(Environment.GetEnvironmentVariable("REAL_ESTATE_TEST_DB")
-                ?? "User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=test_real_estate;Command Timeout=0",
+            .UseNpgsql(ConnectionString,
                 // as in the hosts
                 npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
             .UseSnakeCaseNamingConvention()
@@ -37,6 +39,8 @@ public abstract class TestWithDatabase : IDisposable
 
     private void ClearDb()
     {
+        DbContext.BotProfileStates.Delete();
+        DbContext.Users.Delete();
         DbContext.Advertisements.Delete();
         DbContext.CrawlingSessions.Delete();
         DbContext.Images.Delete();

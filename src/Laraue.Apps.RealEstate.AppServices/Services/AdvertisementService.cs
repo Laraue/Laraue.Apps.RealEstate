@@ -72,12 +72,37 @@ public sealed class AdvertisementService : IAdvertisementService
                 })
         };
 
-    public async Task<IShortPaginatedResult<AdvertisementDto>> GetAdvertisementsAsync(
+    public Task<IShortPaginatedResult<AdvertisementDto>> GetAdvertisementsAsync(
         AdvertisementsRequest request,
         CancellationToken cancellationToken = default)
     {
-        var query = _dbContext.Advertisements.WhereMainAndShown();
-        
+        return GetAdvertisementsAsync(_dbContext.Advertisements.WhereMainAndShown(), request, cancellationToken);
+    }
+
+    public Task<IShortPaginatedResult<AdvertisementDto>> GetNewAdvertisementsAsync(
+        AdvertisementsRequest request,
+        Guid userId,
+        DateTime foundAfter,
+        CancellationToken cancellationToken = default)
+    {
+        // the main advertisement of a flat can change, so its other ones are checked too
+        var query = _dbContext.Advertisements
+            .WhereMainAndShown()
+            .Where(x => x.FirstTimeCrawledAt > foundAfter)
+            .Where(x => !_dbContext.Advertisements
+                .Any(y => y.DuplicateOfId == x.Id && y.FirstTimeCrawledAt <= foundAfter))
+            .Where(x => !_dbContext.SentFlats
+                .Any(y => y.UserId == userId
+                    && (y.AdvertisementId == x.Id || y.Advertisement!.DuplicateOfId == x.Id)));
+
+        return GetAdvertisementsAsync(query, request, cancellationToken);
+    }
+
+    private async Task<IShortPaginatedResult<AdvertisementDto>> GetAdvertisementsAsync(
+        IQueryable<Advertisement> query,
+        AdvertisementsRequest request,
+        CancellationToken cancellationToken)
+    {
         var filter = request.Filter;
         
         if (filter.MinDate is not null)

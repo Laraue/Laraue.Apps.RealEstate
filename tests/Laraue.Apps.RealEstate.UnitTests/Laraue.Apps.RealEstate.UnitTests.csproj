@@ -16,6 +16,7 @@
       <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Prediction.AppServices\Laraue.Apps.RealEstate.Prediction.AppServices.csproj" />
       <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Crawling.AppServices\Laraue.Apps.RealEstate.Crawling.AppServices.csproj" />
       <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.ApiHost\Laraue.Apps.RealEstate.ApiHost.csproj" />
+      <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Telegram.AppServices\Laraue.Apps.RealEstate.Telegram.AppServices.csproj" />
     </ItemGroup>
 
     <ItemGroup>

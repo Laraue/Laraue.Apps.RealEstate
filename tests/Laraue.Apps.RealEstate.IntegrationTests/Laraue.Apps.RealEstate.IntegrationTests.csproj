@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <PackageReference Include="Laraue.Core.Testing" Version="$(LaraueCoreTestingVersion)" />
+    <PackageReference Include="Laraue.Telegram.NET.Testing" Version="$(LaraueTelegramVersion)" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="Moq" Version="4.20.72" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -25,6 +26,7 @@
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Crawling.AppServices\Laraue.Apps.RealEstate.Crawling.AppServices.csproj" />
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Prediction.AppServices\Laraue.Apps.RealEstate.Prediction.AppServices.csproj" />
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.WorkerHost\Laraue.Apps.RealEstate.WorkerHost.csproj" />
+    <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.TelegramHost\Laraue.Apps.RealEstate.TelegramHost.csproj" />
   </ItemGroup>
 
 </Project>

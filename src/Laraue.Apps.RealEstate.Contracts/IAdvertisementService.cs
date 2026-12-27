@@ -11,7 +11,17 @@ public interface IAdvertisementService
     Task<IShortPaginatedResult<AdvertisementDto>> GetAdvertisementsAsync(
         AdvertisementsRequest request,
         CancellationToken cancellationToken = default);
-    
+
+    /// <summary>
+    /// The same as <see cref="GetAdvertisementsAsync"/>, but only flats the bot has not shown to the user and that had no
+    /// advertisement at the passed time. A flat that is advertised again is not new.
+    /// </summary>
+    Task<IShortPaginatedResult<AdvertisementDto>> GetNewAdvertisementsAsync(
+        AdvertisementsRequest request,
+        Guid userId,
+        DateTime foundAfter,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Find a flat by id and tell a removed flat from one that never was there.
     /// </summary>

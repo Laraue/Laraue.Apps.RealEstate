@@ -65,30 +65,4 @@ public static class DescriptionTagExtensions
 
         return true;
     }
-
-    private static readonly Dictionary<DescriptionTags, string> RussianNames = new()
-    {
-        [DescriptionTags.NotBuiltYet] = "ещё не построен",
-        [DescriptionTags.InstallmentPlan] = "рассрочка",
-        [DescriptionTags.ExtrasPricedSeparately] = "доп. места за отдельную цену",
-        [DescriptionTags.UrgentSale] = "срочная продажа",
-        [DescriptionTags.OwnerDirect] = "от собственника",
-        [DescriptionTags.RentedOut] = "сдаётся жильцам",
-        [DescriptionTags.FurnitureIncluded] = "с мебелью",
-        [DescriptionTags.NotAFlat] = "не квартира",
-        [DescriptionTags.AreaNotAllLiving] = "не вся площадь жилая",
-        [DescriptionTags.NoFlatInfo] = "нет описания квартиры",
-        [DescriptionTags.DeveloperListing] = "объявление застройщика",
-    };
-
-    /// <summary>
-    /// Short names for the bot. A tag without a name here is shown by its own name.
-    /// </summary>
-    public static IReadOnlyList<string> ToRussianNames(this DescriptionTags tags)
-    {
-        return Enum.GetValues<DescriptionTags>()
-            .Where(x => x != DescriptionTags.None && tags.HasFlag(x))
-            .Select(x => RussianNames.TryGetValue(x, out var name) ? name : x.ToName())
-            .ToArray();
-    }
 }

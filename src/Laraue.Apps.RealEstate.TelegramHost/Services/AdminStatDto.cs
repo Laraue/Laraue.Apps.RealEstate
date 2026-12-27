@@ -4,7 +4,8 @@ namespace Laraue.Apps.RealEstate.TelegramHost.Services;
 
 public sealed record AdminStatDto(
     int UsersCount,
-    int ActiveSelectionsCount,
+    int SearchesCount,
+    int NotifiedUsersCount,
     IList<CrawlingSessionDto> LastCrawlingSessions,
     IList<DailyCrawlingStatDto> DailyCrawlingStats);
 

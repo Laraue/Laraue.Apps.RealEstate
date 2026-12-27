@@ -20,8 +20,8 @@ All project names start with `Laraue.Apps.RealEstate.`.
 |---|---|
 | `ApiHost` | REST API |
 | `CrawlingHost` | The ss.ge crawler; every crawler gets its own host |
-| `WorkerHost` | Photo grading, removes unavailable listings and ones without photos, sends advertisements to Telegram if set up |
-| `TelegramHost` | Telegram bot |
+| `WorkerHost` | Photo grading, removes unavailable listings and ones without photos |
+| `TelegramHost` | Telegram bot: finds the best flats for rooms and a budget, links to the site |
 
 ## Local run
 
@@ -45,8 +45,7 @@ Recognition__ModelPath=/path/to/renovation.onnx dotnet run --project src/Laraue.
 dotnet run --project src/Laraue.Apps.RealEstate.ApiHost
 ```
 
-`TelegramHost` needs `Telegram__Token`. `WorkerHost` sends advertisements only when `Telegram__Token` and
-`Telegram__ChatId` are set.
+`TelegramHost` needs `Telegram__Token`. It sends new flats once a day, from `Notifications__SendAt` (Tbilisi time).
 
 ### How an ss.ge session ends
 

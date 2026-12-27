@@ -5,7 +5,6 @@ using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
 using Laraue.Apps.RealEstate.DataAccess.Storage;
 using Laraue.Apps.RealEstate.Prediction.AppServices;
-using Laraue.Apps.RealEstate.Telegram.AppServices;
 using Laraue.Apps.RealEstate.WorkerHost;
 using Laraue.Apps.RealEstate.WorkerHost.Jobs;
 using Laraue.Core.DataAccess.Linq2DB.Extensions;
@@ -16,7 +15,6 @@ using Laraue.Core.Extensions.Hosting.EfCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Metrics;
-using Telegram.Bot;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders().AddJsonConsole();
@@ -38,26 +36,8 @@ services.AddScoped<IHousesStorage, HousesService>();
 
 services.AddLinq2Db();
 
-// Configure advertisements sending if is set
-if (builder.Configuration.GetSection("Telegram").GetChildren().Any())
-{
-    services.AddOptions<AdvertisementsSenderOptions>();
-    services.Configure<AdvertisementsSenderOptions>(builder.Configuration.GetRequiredSection("Telegram"));
-
-    services.AddSingleton<ITelegramBotClient>(
-        sp => new TelegramBotClient(
-            sp.GetRequiredService<IOptions<AdvertisementsSenderOptions>>().Value.Token));
-
-    services.AddScoped<IAdvertisementsTelegramSender, AdvertisementsTelegramSender>();
-    
-    services.AddBackgroundJob<SendPublicAdvertisementsJob, SendPublicAdvertisementsJobContext>("SendPublicAdvertisementsJob");
-    services.AddBackgroundJob<SendSelectionsAdvertisementsJob, EmptyJobData>("SendSelectionsAdvertisementsJob");
-}
-
 services.AddScoped<IAdvertisementService, AdvertisementService>();
         
-services.AddScoped<IPublicAdvertisementsPicker, PublicAdvertisementsPicker>();
-
 // Configure recognition
 // a missing delay would be zero and the photos would be downloaded without pauses
 services.AddOptions<RecognitionOptions>()

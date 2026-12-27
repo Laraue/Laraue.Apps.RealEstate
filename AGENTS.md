@@ -17,8 +17,13 @@ Solution: `Laraue.Apps.RealEstate.sln`. Projects are named `Laraue.Apps.RealEsta
 - `AppServices` - reading flats: filters, search, price comparison. `ApiHost` - REST host over it.
 - `Crawling.Contracts`, `Crawling.AppServices` (`TbilisiRent/`, `SsGe/`), `CrawlingHost` - the crawlers.
 - `Prediction.AppServices` (model, photo resize, flat rating).
-- `WorkerHost` - grades new flats, removes unavailable listings and ones without photos, sends Telegram advertisements.
-- `Telegram.AppServices`, `TelegramHost` - the bot.
+- `WorkerHost` - grades new flats, removes unavailable listings and ones without photos.
+- `Telegram.AppServices` (screens, texts, site links), `TelegramHost` (routes, users) - the bot. It shows the best flats
+  for rooms and a budget and links to the site. `SiteLinks` repeats `layers/listings/shared/urls.ts` of
+  `laraue-apartments`: change both together. A new text goes to `BotTexts` in all three languages. Its job
+  `NotifyAboutNewFlatsJob` sends new flats once a day; it lives in `TelegramHost`, the only host with the bot token. The
+  name, descriptions and commands of the bot are set from `BotProfileTexts` at start (`BotProfile:Apply`), don't edit
+  them in @BotFather.
 
 **One crawling host for all crawlers**: a new source is a new job in `CrawlingHost`, turned on by `Crawlers:<Name>:Enabled`
 in its section (a disabled crawler isn't registered and its options aren't checked). `SsGe` is on; its site
@@ -34,10 +39,10 @@ answers the server with a Cloudflare challenge, so production needs the Evomi pr
 
 ## Deploy
 
-- **A merge into `main` deploys `ApiHost`, `WorkerHost` and `CrawlingHost` to production** with one workflow,
-  `.github/workflows/dotnet.yml`: it builds and tests once, then a deploy matrix runs the three hosts one after another
-  (`max-parallel: 1`, the server is small), each waiting for approval in its own GitHub environment. A new host is a new
-  matrix entry and an artifact. `TelegramHost` has no deploy yet.
+- **A merge into `main` deploys `ApiHost`, `WorkerHost`, `CrawlingHost` and `TelegramHost` to production** with one workflow,
+  `.github/workflows/dotnet.yml`: it builds and tests once, then every host waits for approval in its own GitHub
+  environment. The image builds on the server run one at a time, it is small. A new host is a new matrix entry, an
+  artifact and a GitHub environment with a required reviewer: without the environment it is deployed with no approval.
 - Runtime settings such as GC mode and memory limits are set in the infra repo (`Laraue.Apps.Infra`), not in projects.
 - CI builds the host and skips tests marked `[IntegrationTest]`. A green check doesn't mean the other hosts were
   tested: run `dotnet test` locally.

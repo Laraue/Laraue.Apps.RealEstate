@@ -6,7 +6,7 @@
     <PackageProjectUrl>https://github.com/win7user10/Laraue.Apps.RealEstate</PackageProjectUrl>
     <!-- Designate all projects as non-package projects by default -->
     <IsPackable>false</IsPackable>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
@@ -16,19 +16,19 @@
   </PropertyGroup>
   
   <PropertyGroup>
-    <MicrosoftPackagesVersion>10.0.0</MicrosoftPackagesVersion>
-    <Linq2DbEfCoreVersion>10.0.0</Linq2DbEfCoreVersion>
+    <MicrosoftPackagesVersion>11.0.1</MicrosoftPackagesVersion>
+    <Linq2DbEfCoreVersion>11.0.0</Linq2DbEfCoreVersion>
     <XUnitAbstractionsVersion>2.0.3</XUnitAbstractionsVersion>
-    <LaraueTelegramVersion>3.2.2</LaraueTelegramVersion>
-    <LaraueCoreDataAccessVersion>10.4.0</LaraueCoreDataAccessVersion>
+    <LaraueTelegramVersion>8.1.0</LaraueTelegramVersion>
+    <LaraueCoreDataAccessVersion>11.0.0</LaraueCoreDataAccessVersion>
     <LaraueCoreOllamaVersion>2.1.4</LaraueCoreOllamaVersion>
-    <LaraueHostingVersion>10.5.0</LaraueHostingVersion>
-    <LaraueCoreDateTimeVersion>10.0.0</LaraueCoreDateTimeVersion>
-    <LaraueCoreTestingVersion>10.0.0</LaraueCoreTestingVersion>
-    <LaraueCrawlingVersion>0.11.0</LaraueCrawlingVersion>
-    <EfCoreVersion>10.0.0</EfCoreVersion>
-    <NpgsqlEfCoreVersion>10.0.0</NpgsqlEfCoreVersion>
-    <EfCoreNamingConventionsVersion>10.0.0-rc.2</EfCoreNamingConventionsVersion>
+    <LaraueHostingVersion>11.0.0</LaraueHostingVersion>
+    <LaraueCoreDateTimeVersion>11.0.0</LaraueCoreDateTimeVersion>
+    <LaraueCoreTestingVersion>11.0.0</LaraueCoreTestingVersion>
+    <LaraueCrawlingVersion>1.0.0</LaraueCrawlingVersion>
+    <EfCoreVersion>11.0.1</EfCoreVersion>
+    <NpgsqlEfCoreVersion>11.0.0</NpgsqlEfCoreVersion>
+    <EfCoreNamingConventionsVersion>11.0.0</EfCoreNamingConventionsVersion>
     <PollyVersion>8.6.5</PollyVersion>
     <ScalarVersion>2.11.0</ScalarVersion>
     <OpenTelemetryExtensionsHostingVersion>1.18.0</OpenTelemetryExtensionsHostingVersion>

@@ -55,7 +55,8 @@ public abstract class BaseInterceptor<TProperty> : BaseRequestInterceptor<Guid, 
     protected override async Task ValidateAsync(
         TelegramRequestContext<Guid> requestContext,
         InterceptResult<TProperty> interceptResult,
-        UpdateSelectionContext? interceptorContext)
+        UpdateSelectionContext interceptorContext,
+        CancellationToken cancellationToken = default)
     {
         var callbackValue = requestContext.Update.CallbackQuery?.Data;
         if (callbackValue != Cancel)
@@ -65,7 +66,7 @@ public abstract class BaseInterceptor<TProperty> : BaseRequestInterceptor<Guid, 
         }
         
         interceptResult.Cancel();
-        await _messageSender.SendSelectionEditMenuAsync(interceptorContext!.Id, _requestContext.Update.GetUserId(), null);
+        await _messageSender.SendSelectionEditMenuAsync(interceptorContext.Id, _requestContext.Update.GetUserId(), null);
     }
 
     protected abstract Task ValidateInternalAsync(
@@ -75,17 +76,18 @@ public abstract class BaseInterceptor<TProperty> : BaseRequestInterceptor<Guid, 
 
     protected override async Task<ExecutionState> ExecuteRouteAsync(
         TelegramRequestContext<Guid> requestContext,
-        TProperty? model,
-        UpdateSelectionContext? interceptorContext)
+        TProperty model,
+        UpdateSelectionContext interceptorContext,
+        CancellationToken cancellationToken = default)
     {
         await _context
             .Selections
-            .Where(x => x.Id == interceptorContext!.Id)
+            .Where(x => x.Id == interceptorContext.Id)
             .AsUpdatable()
             .Set(FieldSelectorExpression, model)
-            .UpdateAsync();
+            .UpdateAsync(cancellationToken);
 
-        if (StayOnPreviousPageAfterEdit && interceptorContext is not null)
+        if (StayOnPreviousPageAfterEdit)
         {
             await _messageSender.UpdateTextAsync(
                 interceptorContext.TelegramId,
@@ -94,11 +96,13 @@ public abstract class BaseInterceptor<TProperty> : BaseRequestInterceptor<Guid, 
             return ExecutionState.ParticularlyExecuted;
         }
 
-        await _messageSender.SendSelectionEditMenuAsync(interceptorContext!.Id, _requestContext.Update.GetUserId(), null);
+        await _messageSender.SendSelectionEditMenuAsync(interceptorContext.Id, _requestContext.Update.GetUserId(), null);
         return ExecutionState.FullyExecuted;
     }
 
-    public override async Task BeforeInterceptorSetAsync(UpdateSelectionContext? context)
+    public override async Task BeforeInterceptorSetAsync(
+        UpdateSelectionContext context,
+        CancellationToken cancellationToken = default)
     {
         await _messageSender.UpdateTextAsync(
             _requestContext.Update.GetUserId(),

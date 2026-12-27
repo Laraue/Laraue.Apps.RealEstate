@@ -2,7 +2,6 @@ using System.Reflection;
 using Laraue.Apps.RealEstate.AppServices.Services;
 using Laraue.Apps.RealEstate.Contracts;
 using Laraue.Apps.RealEstate.DataAccess;
-using Laraue.Apps.RealEstate.DataAccess.Models;
 using Laraue.Apps.RealEstate.Telegram.AppServices;
 using Laraue.Apps.RealEstate.TelegramHost;
 using Laraue.Apps.RealEstate.TelegramHost.Services;
@@ -26,6 +25,7 @@ builder.Services.AddOptions<TelegramNetOptions>();
 builder.Services.Configure<TelegramNetOptions>(builder.Configuration.GetSection("Telegram"));
 
 builder.Services.AddTelegramCore();
+builder.Services.AddInMemoryUpdatesQueue();
 
 builder.Services.AddDbContext<AdvertisementsDbContext>(s =>
     s.UseNpgsql(
@@ -44,7 +44,7 @@ builder.Services.AddScoped<IAdvertisementsTelegramSender, AdvertisementsTelegram
 
 builder.Services.AddTelegramRequestEfCoreInterceptors<Guid, AdvertisementsDbContext>(new []{Assembly.GetExecutingAssembly()});
 
-builder.Services.AddTelegramAuthentication<User, Guid, TelegramUserQueryService, Request>();
+builder.Services.AddTelegramAuthentication<Guid, TelegramUserQueryService, Request>();
 
 builder.Services.AddOptions<RoleUsers>();
 builder.Services.Configure<RoleUsers>(builder.Configuration.GetSection("Telegram:Groups"));

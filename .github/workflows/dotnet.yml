@@ -19,7 +19,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 10.0.x
+        dotnet-version: 11.0.x
 
     - name: Restore dependencies
       run: dotnet restore
@@ -32,7 +32,7 @@ jobs:
 
     - name: Pack Web API Host
       if: github.ref == 'refs/heads/main'
-      run: tar -czf api-host.tar.gz -C src/Laraue.Apps.RealEstate.ApiHost/bin/Release/net10.0 .
+      run: tar -czf api-host.tar.gz -C src/Laraue.Apps.RealEstate.ApiHost/bin/Release/net11.0 .
 
     - name: Upload Web API Host artifact
       if: github.ref == 'refs/heads/main'
@@ -44,7 +44,7 @@ jobs:
 
     - name: Pack Worker Host
       if: github.ref == 'refs/heads/main'
-      run: tar -czf worker-host.tar.gz -C src/Laraue.Apps.RealEstate.WorkerHost/bin/Release/net10.0 .
+      run: tar -czf worker-host.tar.gz -C src/Laraue.Apps.RealEstate.WorkerHost/bin/Release/net11.0 .
 
     - name: Upload Worker Host artifact
       if: github.ref == 'refs/heads/main'
@@ -56,7 +56,7 @@ jobs:
 
     - name: Pack Crawler Host
       if: github.ref == 'refs/heads/main'
-      run: tar -czf crawler-host.tar.gz -C src/Laraue.Apps.RealEstate.CrawlingHost/bin/Release/net10.0 .
+      run: tar -czf crawler-host.tar.gz -C src/Laraue.Apps.RealEstate.CrawlingHost/bin/Release/net11.0 .
 
     - name: Upload Crawler Host artifact
       if: github.ref == 'refs/heads/main'

@@ -21,7 +21,7 @@ public abstract class BaseRequestInterceptor<TInput> : BaseRequestInterceptor<Gu
         _client = client;
     }
 
-    public override Task BeforeInterceptorSetAsync(EmptyContext? context)
+    public override Task BeforeInterceptorSetAsync(EmptyContext context, CancellationToken cancellationToken = default)
     {
         return _client.SendTextMessageAsync(
             chatId: _requestContext.Update.GetUserId(),

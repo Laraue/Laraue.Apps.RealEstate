@@ -23,13 +23,13 @@ public sealed record BotProfileTexts(
         new(
             LanguageCode: string.Empty,
             Name: "Tbilisi Flats for Sale",
-            ShortDescription: "Best value flats and apartments for sale in Tbilisi. Pick rooms and budget, get new ones daily. Free, no signup.",
+            ShortDescription: "Find best value flats and apartments for sale in Tbilisi and hear about new ones. Free, no signup.",
             Description: """
-                I find flats for sale in Tbilisi with the best mix of price and renovation.
+                I help you find a flat to buy in Tbilisi: I weigh the price against the finish.
                 • Choose the number of rooms and your budget
-                • Get the 5 best value flats, those with risk flags are hidden
-                • Turn on notifications about new ones, at most one message a day
-                The renovation is graded by a model from the photos. Listings are from ss.ge and tbilisi-rent.ge.
+                • See the 5 best value flats, without the ones that have risk flags
+                • Turn on notifications about new flats, at most one message a day
+                AI rates the renovation from the photos. Listings come from ss.ge and tbilisi-rent.ge.
                 All flats: apartments.laraue.com
                 Press Start.
                 """,
@@ -37,29 +37,29 @@ public sealed record BotProfileTexts(
         new(
             LanguageCode: BotLanguage.Russian.ToCode(),
             Name: "Квартиры в Тбилиси: продажа",
-            ShortDescription: "Выгодные квартиры на продажу в Тбилиси. Выберите комнаты и бюджет, о новых напишу. Бесплатно, без регистрации.",
+            ShortDescription: "Помогу купить квартиру в Тбилиси: подберу выгодные варианты под ваш бюджет и сообщу о новых. Бесплатно.",
             Description: """
-                Я нахожу квартиры на продажу в Тбилиси с лучшим сочетанием цены и ремонта.
-                • Выберите число комнат и бюджет
-                • Получите 5 самых выгодных квартир, варианты с признаками риска скрыты
-                • Включите уведомления о новых, не чаще одного сообщения в день
-                Ремонт оценивает модель по фото. Объявления с ss.ge и tbilisi-rent.ge.
+                Помогу купить квартиру в Тбилиси: сравню цены с учётом ремонта.
+                • Укажите число комнат и бюджет
+                • Посмотрите 5 самых выгодных вариантов, квартиры с рисками скрыты
+                • Включите уведомления о новых предложениях, они приходят не чаще раза в день
+                Ремонт оценивает нейросеть по фото. Объявления собраны с ss.ge и tbilisi-rent.ge.
                 Все квартиры: apartments.laraue.com
-                Нажмите «Старт».
+                Чтобы начать, нажмите кнопку внизу.
                 """,
             Commands: ToCommands(BotLanguage.Russian)),
         new(
             LanguageCode: BotLanguage.Georgian.ToCode(),
-            Name: "ბინები თბილისში: იყიდება",
-            ShortDescription: "ხელსაყრელი ბინები თბილისში. აირჩიეთ ოთახები და ბიუჯეტი, ახლებზე მოგწერთ. უფასოდ, რეგისტრაციის გარეშე.",
+            Name: "იყიდება ბინები თბილისში",
+            ShortDescription: "დაგეხმარებით თბილისში ბინის ყიდვაში: შევარჩევ ხელსაყრელ ვარიანტებს და შეგატყობინებთ ახლების შესახებ. უფასოდ.",
             Description: """
-                ვეძებ გასაყიდ ბინებს თბილისში ფასისა და რემონტის საუკეთესო თანაფარდობით.
-                • აირჩიეთ ოთახების რაოდენობა და ბიუჯეტი
-                • მიიღეთ 5 ყველაზე ხელსაყრელი ბინა, რისკის ნიშნების მქონე ბინები დამალულია
-                • ჩართეთ შეტყობინებები ახლების შესახებ, დღეში მაქსიმუმ ერთი
-                რემონტს აფასებს მოდელი ფოტოების მიხედვით. განცხადებები ss.ge-დან და tbilisi-rent.ge-დან.
+                დაგეხმარებით თბილისში ბინის ყიდვაში: შევადარებ ფასებს რემონტის გათვალისწინებით.
+                • მიუთითეთ ოთახების რაოდენობა და ბიუჯეტი
+                • ნახეთ 5 ყველაზე ხელსაყრელი ბინა, რისკის ნიშნების მქონე ბინები დამალულია
+                • ჩართეთ შეტყობინებები ახალი ბინების შესახებ, დღეში არაუმეტეს ერთისა
+                რემონტს ფოტოების მიხედვით ხელოვნური ინტელექტი აფასებს. განცხადებები აღებულია ss.ge-დან და tbilisi-rent.ge-დან.
                 ყველა ბინა: apartments.laraue.com
-                დააჭირეთ „დაწყებას“.
+                დასაწყებად დააჭირეთ ქვემოთ მოცემულ ღილაკს.
                 """,
             Commands: ToCommands(BotLanguage.Georgian)),
     ];

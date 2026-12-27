@@ -21,6 +21,12 @@ public sealed record BotTexts
     public required string PriceFrom { get; init; }
 
     public required string BestFlats { get; init; }
+
+    /// <summary>
+    /// What "best value" means, it follows AdvertisementsSort.BestValue.
+    /// </summary>
+    public required string BestFlatsRanking { get; init; }
+
     public required string BestFlatsExplanation { get; init; }
     public required string NothingFound { get; init; }
     public required string NewFlats { get; init; }
@@ -75,6 +81,7 @@ public sealed record BotTexts
         PriceUpTo = "Up to {0}",
         PriceFrom = "From {0}",
         BestFlats = "Best value flats",
+        BestFlatsRanking = "The better the renovation and the lower the price compared with similar flats, the higher the flat is on the list.",
         BestFlatsExplanation = "AI rates the renovation from the photos and can be wrong. Flats with risk flags are hidden.",
         NothingFound = "No flats match right now. Try a different budget or number of rooms.",
         NewFlats = "New flats matching your search",
@@ -105,6 +112,7 @@ public sealed record BotTexts
         PriceUpTo = "До {0}",
         PriceFrom = "От {0}",
         BestFlats = "Самые выгодные квартиры",
+        BestFlatsRanking = "Чем лучше ремонт и ниже цена по сравнению с похожими квартирами, тем выше место в списке.",
         BestFlatsExplanation = "Ремонт оценивает нейросеть по фото, она может ошибаться. Квартиры с рисками скрыты.",
         NothingFound = "Сейчас таких квартир нет. Попробуйте изменить бюджет или число комнат.",
         NewFlats = "Новые квартиры по вашему запросу",
@@ -135,6 +143,7 @@ public sealed record BotTexts
         PriceUpTo = "{0}-მდე",
         PriceFrom = "{0}-დან",
         BestFlats = "ყველაზე ხელსაყრელი ბინები",
+        BestFlatsRanking = "რაც უკეთესია რემონტი და რაც უფრო დაბალია ფასი მსგავს ბინებთან შედარებით, მით უფრო მაღლაა ბინა სიაში.",
         BestFlatsExplanation = "რემონტს ფოტოების მიხედვით ხელოვნური ინტელექტი აფასებს და შეიძლება შეცდეს. რისკის ნიშნების მქონე ბინები დამალულია.",
         NothingFound = "ამჟამად ასეთი ბინები არ არის. სცადეთ ბიუჯეტის ან ოთახების რაოდენობის შეცვლა.",
         NewFlats = "ახალი ბინები თქვენი მოთხოვნების მიხედვით",

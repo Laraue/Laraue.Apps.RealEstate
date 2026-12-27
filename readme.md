@@ -27,7 +27,7 @@ All project names start with `Laraue.Apps.RealEstate.`.
 
 Requirements:
 
-- .NET 10 SDK.
+- .NET 11 SDK.
 - PostgreSQL 15 or newer. Hosts use `localhost:5432`, database `real_estate`, user and password `postgres`; override with
   `ConnectionStrings__Postgre`. Migrations apply on start.
 - The model file for `WorkerHost`, `renovation.onnx` (88 MB, ONNX). It isn't in the repository. Set its location

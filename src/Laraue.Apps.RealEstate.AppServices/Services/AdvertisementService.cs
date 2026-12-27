@@ -225,7 +225,7 @@ public sealed class AdvertisementService : IAdvertisementService
         
         var result = await orderedQuery
             .Select(AdvertisementProjection)
-            .ShortPaginateEFAsync(request, cancellationToken);
+            .ShortPaginateEFAsync(request.Pagination, cancellationToken);
 
         await EnrichMarketPrice(result.Data, cancellationToken);
         await CountOtherAdvertisementsAsync(result.Data, cancellationToken);

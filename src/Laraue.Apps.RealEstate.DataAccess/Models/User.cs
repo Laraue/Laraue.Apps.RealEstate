@@ -1,8 +1,6 @@
-﻿using Laraue.Telegram.NET.Authentication.Models;
-
 namespace Laraue.Apps.RealEstate.DataAccess.Models;
 
-public sealed class User : ITelegramUser<Guid>
+public sealed class User
 {
     public Guid Id { get; init; }
     public long TelegramId { get; init; }

@@ -46,6 +46,19 @@ public class BotTextsTests
         });
     }
 
+    [Fact]
+    public void Profile_ShouldHaveTheSiteAsTheOnlyLink_WhenTelegramLooksForDomains()
+    {
+        Assert.All(BotProfileTexts.All, x =>
+        {
+            foreach (var text in new[] { x.ShortDescription, x.Description })
+            {
+                var domain = Assert.Single(Regex.Matches(text, @"[a-z][a-z.-]*\.[a-z]{2,}"));
+                Assert.Equal("apartments.laraue.com", domain.Value);
+            }
+        });
+    }
+
     private static IEnumerable<string> GetPlaceholders(string text)
     {
         return Regex.Matches(text, @"\{\d\}").Select(x => x.Value).Order();

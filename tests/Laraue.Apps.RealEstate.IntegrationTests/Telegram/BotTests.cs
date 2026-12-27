@@ -85,6 +85,7 @@ public sealed class BotTests : BotTestBase
 
         var message = Host.Requests().Single<EditMessageTextRequest>();
         Assert.Equal([best, good], GetFlatIds(message.Text!));
+        Assert.Contains("The better the renovation and the lower the price", message.Text);
         Assert.Contains("$70,000, 50.5 m²", message.Text);
         Assert.Contains("Saburtalo · 2-room · floor 3/9 · renovation 4.5/6", message.Text);
         Assert.Equal(

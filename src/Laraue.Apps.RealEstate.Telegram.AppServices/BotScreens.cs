@@ -85,7 +85,8 @@ public sealed class BotScreens(ITelegramBotClient client, IFlatSearchService sea
         }
         else
         {
-            AppendFlats(message, texts.BestFlats, flats, reply.Language, texts);
+            message.AppendRow($"<b>{texts.BestFlats}</b>").AppendRow(texts.BestFlatsRanking).AppendRow();
+            AppendFlats(message, flats, reply.Language, texts);
         }
 
         message.AddInlineKeyboardButtons(
@@ -138,7 +139,8 @@ public sealed class BotScreens(ITelegramBotClient client, IFlatSearchService sea
         var texts = BotTexts.For(reply.Language);
         var message = new TelegramMessageBuilder();
 
-        AppendFlats(message, texts.NewFlats, flats, reply.Language, texts);
+        message.AppendRow($"<b>{texts.NewFlats}</b>").AppendRow();
+        AppendFlats(message, flats, reply.Language, texts);
         message.AddInlineKeyboardButtons(
             [InlineKeyboardButton.WithUrl(texts.OpenAllOnSite, SiteLinks.ForSearch(search, reply.Language))]);
         message.AddInlineKeyboardButtons(
@@ -186,13 +188,10 @@ public sealed class BotScreens(ITelegramBotClient client, IFlatSearchService sea
 
     private static void AppendFlats(
         TelegramMessageBuilder message,
-        string title,
         IReadOnlyList<AdvertisementDto> flats,
         BotLanguage language,
         BotTexts texts)
     {
-        message.AppendRow($"<b>{title}</b>").AppendRow();
-
         for (var i = 0; i < flats.Count; i++)
         {
             AppendFlat(message, i + 1, flats[i], language, texts);

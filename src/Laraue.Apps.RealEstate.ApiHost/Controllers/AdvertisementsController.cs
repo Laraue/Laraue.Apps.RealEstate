@@ -27,8 +27,8 @@ public sealed class AdvertisementsController : ControllerBase
          {
             Filter = new Filter
             {
-               MaxDate = request.Filter.MaxDate,
-               MinDate = request.Filter.MinDate,
+               MaxDate = request.Filter.MaxDate.ToUtc(),
+               MinDate = request.Filter.MinDate.ToUtc(),
                MetroIds = request.Filter.MetroIds,
                MaxPrice = request.Filter.MaxPrice,
                MinPrice = request.Filter.MinPrice,
@@ -76,8 +76,8 @@ public sealed class AdvertisementsController : ControllerBase
       return _service.GetMainChartAsync(
          new RangeChartRequest
          {
-            MaxDate = request.MaxDate,
-            MinDate = request.MinDate
+            MaxDate = request.MaxDate.ToUtc(),
+            MinDate = request.MinDate.ToUtc()
          });
    }
 

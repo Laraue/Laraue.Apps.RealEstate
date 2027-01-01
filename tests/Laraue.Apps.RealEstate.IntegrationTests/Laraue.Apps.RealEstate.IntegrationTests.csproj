@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.ApiHost\Laraue.Apps.RealEstate.ApiHost.csproj" />
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Crawling.AppServices\Laraue.Apps.RealEstate.Crawling.AppServices.csproj" />
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.Prediction.AppServices\Laraue.Apps.RealEstate.Prediction.AppServices.csproj" />
     <ProjectReference Include="..\..\src\Laraue.Apps.RealEstate.WorkerHost\Laraue.Apps.RealEstate.WorkerHost.csproj" />

@@ -62,7 +62,10 @@ public static class SiteLinks
             query.Append(CultureInfo.InvariantCulture, $"maxPrice={search.MaxPrice / 1000:0}&");
         }
 
-        return $"{SiteUrl}{LanguagePath(language)}/tbilisi?{query}{Source}";
+        // the list of flats is the home page: / in English, /ru and /ka in the other languages
+        var path = language == BotLanguage.English ? "/" : LanguagePath(language);
+
+        return $"{SiteUrl}{path}?{query}{Source}";
     }
 
     /// <summary>

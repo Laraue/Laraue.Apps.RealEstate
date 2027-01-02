@@ -40,7 +40,7 @@ public class SiteLinksTests
         var search = new FlatSearch { RoomsCount = 2, MinPrice = 50_000, MaxPrice = 80_000 };
 
         Assert.Equal(
-            "https://tbilisiflats.com/ka/tbilisi?rooms=2&minPrice=50&maxPrice=80&utm_source=telegram",
+            "https://tbilisiflats.com/ka?rooms=2&minPrice=50&maxPrice=80&utm_source=telegram",
             SiteLinks.ForSearch(search, BotLanguage.Georgian));
     }
 
@@ -48,7 +48,7 @@ public class SiteLinksTests
     public void ForSearch_ShouldHaveNoFilters_WhenAnythingFits()
     {
         Assert.Equal(
-            "https://tbilisiflats.com/tbilisi?utm_source=telegram",
+            "https://tbilisiflats.com/?utm_source=telegram",
             SiteLinks.ForSearch(new FlatSearch(), BotLanguage.English));
     }
 

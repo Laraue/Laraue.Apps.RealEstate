@@ -23,7 +23,7 @@ public class SiteLinksTests
     {
         var link = SiteLinks.ForFlat(CreateFlat(id, rooms, (decimal)square, district), BotLanguage.Russian);
 
-        Assert.Equal($"https://apartments.laraue.com/ru/flat/{expectedSlug}?utm_source=telegram", link);
+        Assert.Equal($"https://tbilisiflats.com/ru/flat/{expectedSlug}?utm_source=telegram", link);
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public class SiteLinksTests
     {
         var link = SiteLinks.ForFlat(CreateFlat(12, 2, 52, "Сабуртало"), BotLanguage.English);
 
-        Assert.StartsWith("https://apartments.laraue.com/flat/12-", link);
+        Assert.StartsWith("https://tbilisiflats.com/flat/12-", link);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class SiteLinksTests
         var search = new FlatSearch { RoomsCount = 2, MinPrice = 50_000, MaxPrice = 80_000 };
 
         Assert.Equal(
-            "https://apartments.laraue.com/ka/tbilisi?rooms=2&minPrice=50&maxPrice=80&utm_source=telegram",
+            "https://tbilisiflats.com/ka/tbilisi?rooms=2&minPrice=50&maxPrice=80&utm_source=telegram",
             SiteLinks.ForSearch(search, BotLanguage.Georgian));
     }
 
@@ -48,7 +48,7 @@ public class SiteLinksTests
     public void ForSearch_ShouldHaveNoFilters_WhenAnythingFits()
     {
         Assert.Equal(
-            "https://apartments.laraue.com/tbilisi?utm_source=telegram",
+            "https://tbilisiflats.com/tbilisi?utm_source=telegram",
             SiteLinks.ForSearch(new FlatSearch(), BotLanguage.English));
     }
 

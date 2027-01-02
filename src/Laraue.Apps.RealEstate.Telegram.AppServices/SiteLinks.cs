@@ -11,7 +11,7 @@ namespace Laraue.Apps.RealEstate.Telegram.AppServices;
 /// </summary>
 public static class SiteLinks
 {
-    private const string SiteUrl = "https://apartments.laraue.com";
+    private const string SiteUrl = "https://tbilisiflats.com";
     private const string Source = "utm_source=telegram";
 
     private static readonly Dictionary<char, string> Transliteration = new()

@@ -89,7 +89,7 @@ public sealed class BotTests : BotTestBase
         Assert.Contains("$70,000, 50.5 m²", message.Text);
         Assert.Contains("Saburtalo · 2-room · floor 3/9 · renovation 4.5/6", message.Text);
         Assert.Equal(
-            "https://apartments.laraue.com/tbilisi?rooms=2&minPrice=50&maxPrice=80&utm_source=telegram",
+            "https://tbilisiflats.com/tbilisi?rooms=2&minPrice=50&maxPrice=80&utm_source=telegram",
             GetButtons(message.ReplyMarkup)[0].Url);
     }
 

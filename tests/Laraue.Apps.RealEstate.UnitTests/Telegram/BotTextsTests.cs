@@ -54,7 +54,7 @@ public class BotTextsTests
             foreach (var text in new[] { x.ShortDescription, x.Description })
             {
                 var domain = Assert.Single(Regex.Matches(text, @"[a-z][a-z.-]*\.[a-z]{2,}"));
-                Assert.Equal("apartments.laraue.com", domain.Value);
+                Assert.Equal("tbilisiflats.com", domain.Value);
             }
         });
     }
